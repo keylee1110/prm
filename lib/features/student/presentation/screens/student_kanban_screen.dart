@@ -5,6 +5,7 @@ import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
+import '../../requirement/presentation/providers/requirement_provider.dart';
 
 class StudentKanbanScreen extends ConsumerWidget {
   const StudentKanbanScreen({super.key});

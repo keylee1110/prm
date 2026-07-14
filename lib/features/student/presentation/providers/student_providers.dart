@@ -4,7 +4,9 @@ import '../../dashboard/presentation/providers/dashboard_provider.dart'
     as dashboard;
 import '../../task/data/repository/task_repository.dart';
 import '../../task/presentation/providers/task_provider.dart' as task;
-
+import '../../requirement/data/repository/requirement_repository.dart';
+import '../../requirement/presentation/providers/requirement_provider.dart'
+    as requirement;
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
 
@@ -24,11 +26,6 @@ final groupIssuesProvider =
 final issueSyncStatusProvider =
     FutureProvider.family<JsonMap, String>((ref, groupCode) {
   return ref.read(studentRepositoryProvider).getIssueSyncStatus(groupCode);
-});
-
-final groupRequirementsProvider =
-    FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getGroupRequirements(groupCode);
 });
 
 class CommitStatisticsQuery {
@@ -79,6 +76,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   final Ref _ref;
   StudentRepository get _repository => _ref.read(studentRepositoryProvider);
   TaskRepository get _taskRepository => _ref.read(taskRepositoryProvider);
+  RequirementRepository get _requirementRepository =>
+      _ref.read(requirementRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -119,19 +118,24 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   }) =>
       _run(
         () => requirementId == null
-            ? _repository.createRequirement(groupCode, data)
-            : _repository.updateRequirement(groupCode, requirementId, data),
-        invalidate: () => _ref.invalidate(groupRequirementsProvider(groupCode)),
+            ? _requirementRepository.createRequirement(groupCode, data)
+            : _requirementRepository.updateRequirement(
+                groupCode, requirementId, data),
+        invalidate: () =>
+            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
       );
 
   Future<bool> deleteRequirement(String groupCode, int requirementId) => _run(
-        () => _repository.deleteRequirement(groupCode, requirementId),
-        invalidate: () => _ref.invalidate(groupRequirementsProvider(groupCode)),
+        () =>
+            _requirementRepository.deleteRequirement(groupCode, requirementId),
+        invalidate: () =>
+            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
       );
 
   Future<bool> importRequirements(String groupCode) => _run(
-        () => _repository.importRequirements(groupCode),
-        invalidate: () => _ref.invalidate(groupRequirementsProvider(groupCode)),
+        () => _requirementRepository.importRequirements(groupCode),
+        invalidate: () =>
+            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
       );
 
   Future<bool> saveGroupTask(
