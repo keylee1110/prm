@@ -55,73 +55,6 @@ class StudentRepository {
     }
   }
 
-  Future<List<JsonMap>> getSrsDocuments(String groupCode) =>
-      _getList('/students/groups/$groupCode/srs-documents');
-
-  Future<JsonMap> getSrsDocument(String groupCode, int documentId) =>
-      _getMap('/students/groups/$groupCode/srs-documents/$documentId');
-
-  Future<void> generateSrsDocument(String groupCode, JsonMap data) => _request(
-        () => _dio.post<void>(
-          '/students/groups/$groupCode/srs-documents/generate',
-          data: data,
-        ),
-      );
-
-  Future<JsonMap> generateSrsDocumentAi(String groupCode, JsonMap data) =>
-      _postMap(
-        '/students/groups/$groupCode/srs-documents/generate-ai',
-        data,
-      );
-
-  Future<void> updateSrsDocument(
-    String groupCode,
-    int documentId,
-    JsonMap data,
-  ) =>
-      _request(
-        () => _dio.put<void>(
-          '/students/groups/$groupCode/srs-documents/$documentId',
-          data: data,
-        ),
-      );
-
-  Future<void> regenerateSrsDocument(
-    String groupCode,
-    int documentId,
-    JsonMap data,
-  ) =>
-      _request(
-        () => _dio.post<void>(
-          '/students/groups/$groupCode/srs-documents/$documentId/regenerate',
-          data: data,
-        ),
-      );
-
-  Future<String> downloadSrsHtml(String groupCode, int documentId) async {
-    try {
-      final response = await _dio.get<String>(
-        '/students/groups/$groupCode/srs-documents/$documentId/download',
-        options: Options(responseType: ResponseType.plain),
-      );
-      return response.data ?? '';
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
-  Future<List<int>> downloadSrsDoc(String groupCode, int documentId) async {
-    try {
-      final response = await _dio.get<List<int>>(
-        '/students/groups/$groupCode/srs-documents/$documentId/download/doc',
-        options: Options(responseType: ResponseType.bytes),
-      );
-      return response.data ?? const [];
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
   Future<List<JsonMap>> getProgressReports(String groupCode) =>
       _getList('/students/groups/$groupCode/progress-reports');
 
@@ -172,15 +105,6 @@ class StudentRepository {
         path,
         queryParameters: queryParameters,
       );
-      return _map(response.data);
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
-  Future<JsonMap> _postMap(String path, JsonMap data) async {
-    try {
-      final response = await _dio.post<JsonMap>(path, data: data);
       return _map(response.data);
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
