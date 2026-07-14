@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:jgms_mobile/features/student/data/models/student_models.dart';
 import 'package:jgms_mobile/features/student/integration/presentation/providers/integration_provider.dart';
-import 'package:jgms_mobile/features/student/presentation/providers/student_providers.dart';
+import 'package:jgms_mobile/features/student/group/presentation/providers/group_provider.dart';
 import 'package:jgms_mobile/features/student/presentation/widgets/async_state_view.dart';
 
 class GithubStatsScreen extends ConsumerStatefulWidget {

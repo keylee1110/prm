@@ -24,7 +24,7 @@ import '../../srs/presentation/providers/srs_provider.dart' as srs;
 import '../../report/data/repository/report_repository.dart';
 import '../../report/presentation/providers/report_provider.dart' as report;
 
-import 'student_providers.dart';
+import '../../profile/presentation/providers/profile_provider.dart';
 
 final studentActionsProvider =
     StateNotifierProvider<StudentActions, AsyncValue<void>>((ref) {

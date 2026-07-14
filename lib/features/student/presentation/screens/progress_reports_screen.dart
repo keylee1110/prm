@@ -8,7 +8,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/student_models.dart';
 import '../providers/student_actions.dart';
-import '../providers/student_providers.dart';
+import '../../group/presentation/providers/group_provider.dart';
+
 import '../widgets/async_state_view.dart';
 import '../../report/data/repository/report_repository.dart';
 import '../../report/presentation/providers/report_provider.dart' as report;

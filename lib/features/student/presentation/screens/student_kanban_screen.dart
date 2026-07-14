@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
 
-import '../providers/student_providers.dart';
+import '../../group/presentation/providers/group_provider.dart';
 import '../providers/student_actions.dart';
 import '../widgets/async_state_view.dart';
 import '../../requirement/presentation/providers/requirement_provider.dart';
