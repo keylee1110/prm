@@ -88,41 +88,6 @@ class StudentRepository {
   Future<void> syncGroupIssues(String groupCode) =>
       _request(() => _dio.post<void>('/jira/groups/$groupCode/sync'));
 
-  Future<List<JsonMap>> getGroupRequirements(String groupCode) =>
-      _getList('/students/groups/$groupCode/requirements');
-
-  Future<void> createRequirement(String groupCode, JsonMap data) => _request(
-        () => _dio.post<void>(
-          '/students/groups/$groupCode/requirements',
-          data: data,
-        ),
-      );
-
-  Future<void> updateRequirement(
-    String groupCode,
-    int requirementId,
-    JsonMap data,
-  ) =>
-      _request(
-        () => _dio.put<void>(
-          '/students/groups/$groupCode/requirements/$requirementId',
-          data: data,
-        ),
-      );
-
-  Future<void> deleteRequirement(String groupCode, int requirementId) =>
-      _request(
-        () => _dio.delete<void>(
-          '/students/groups/$groupCode/requirements/$requirementId',
-        ),
-      );
-
-  Future<void> importRequirements(String groupCode) => _request(
-        () => _dio.post<void>(
-          '/students/groups/$groupCode/requirements/import-from-jira',
-        ),
-      );
-
   Future<JsonMap> getGroupCommitStatistics(
     String groupCode, {
     DateTime? startDate,

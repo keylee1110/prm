@@ -10,6 +10,7 @@ import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
+import '../../requirement/data/repository/requirement_repository.dart';
 
 class SrsDocumentsScreen extends ConsumerWidget {
   const SrsDocumentsScreen({super.key});
@@ -327,7 +328,7 @@ class _DocumentList extends ConsumerWidget {
 
   Future<void> _showAiForm(BuildContext context, WidgetRef ref) async {
     final requirements = await ref
-        .read(studentRepositoryProvider)
+        .read(requirementRepositoryProvider)
         .getGroupRequirements(group.groupCode);
     if (!context.mounted) return;
     final selected = <int>{};
