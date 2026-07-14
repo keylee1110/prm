@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/student_models.dart';
-
+import '../providers/student_actions.dart';
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
 import '../../report/data/repository/report_repository.dart';

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
+import '../providers/student_actions.dart';
 
-import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
 import '../../integration/data/repository/integration_repository.dart';
 

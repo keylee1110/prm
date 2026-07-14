@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/student_models.dart';
 import '../providers/student_providers.dart';
+import '../providers/student_actions.dart';
 import '../widgets/async_state_view.dart';
 
 class StudentProfileScreen extends ConsumerWidget {
