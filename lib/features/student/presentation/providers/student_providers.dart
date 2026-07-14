@@ -1,11 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../dashboard/presentation/providers/dashboard_provider.dart'
+    as dashboard;
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
-
-final studentDashboardProvider = FutureProvider<StudentDashboard>((ref) {
-  return ref.read(studentRepositoryProvider).getDashboard();
-});
 
 final myGroupProvider = FutureProvider<StudentGroup?>((ref) {
   return ref.read(studentRepositoryProvider).getMyGroup();
@@ -224,6 +221,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   void _invalidateTasks() {
     _ref.invalidate(myTasksProvider);
-    _ref.invalidate(studentDashboardProvider);
+    _ref.invalidate(dashboard.studentDashboardProvider);
   }
 }

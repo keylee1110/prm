@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jgms_mobile/features/student/data/models/student_models.dart';
-import 'package:jgms_mobile/features/student/presentation/providers/student_providers.dart';
-import 'package:jgms_mobile/features/student/presentation/screens/student_dashboard_screen.dart';
+import 'package:jgms_mobile/features/student/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:jgms_mobile/features/student/dashboard/presentation/screens/student_dashboard_screen.dart';
 
 void main() {
   testWidgets('dashboard renders API state from Riverpod', (tester) async {
@@ -46,16 +46,19 @@ void main() {
         ),
       ),
     );
+
     await tester.pumpAndSettle();
 
     expect(find.text('Tổng quan'), findsOneWidget);
     expect(find.text('Tỷ lệ hoàn thành'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.text('Hoạt động commit'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
+
     expect(find.text('Hoạt động commit'), findsOneWidget);
   });
 }

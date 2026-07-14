@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/student_models.dart';
-import '../providers/student_providers.dart';
-import '../widgets/async_state_view.dart';
+import '../../../data/models/student_models.dart';
+import '../providers/dashboard_provider.dart';
+import '../../../presentation/widgets/async_state_view.dart';
 
 class StudentDashboardScreen extends ConsumerWidget {
   const StudentDashboardScreen({super.key});
