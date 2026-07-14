@@ -7,9 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/student_models.dart';
-import '../../data/student_repository.dart';
+
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
+import '../../report/data/repository/report_repository.dart';
+import '../../report/presentation/providers/report_provider.dart' as report;
 
 class ProgressReportsScreen extends ConsumerWidget {
   const ProgressReportsScreen({super.key});
@@ -43,15 +45,14 @@ class _ReportsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reports = ref.watch(progressReportsProvider(group.groupCode));
+    final reports = ref.watch(report.progressReportsProvider(group.groupCode));
     return Scaffold(
       body: reports.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => AsyncErrorView(
-          error: error,
-          onRetry: () =>
-              ref.invalidate(progressReportsProvider(group.groupCode)),
-        ),
+            error: error,
+            onRetry: () => ref
+                .invalidate(report.progressReportsProvider(group.groupCode))),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyStateView(
@@ -61,8 +62,8 @@ class _ReportsList extends ConsumerWidget {
             );
           }
           return RefreshIndicator(
-            onRefresh: () =>
-                ref.refresh(progressReportsProvider(group.groupCode).future),
+            onRefresh: () => ref.refresh(
+                report.progressReportsProvider(group.groupCode).future),
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
@@ -108,7 +109,7 @@ class _ReportsList extends ConsumerWidget {
     );
     try {
       final template = await ref
-          .read(studentRepositoryProvider)
+          .read(reportRepositoryProvider)
           .getProgressReportTemplate(group.groupCode);
       if (!context.mounted) return;
       Navigator.pop(context);
@@ -191,7 +192,7 @@ class _ReportsList extends ConsumerWidget {
     if (reportId == null) return;
     try {
       final bytes = await ref
-          .read(studentRepositoryProvider)
+          .read(reportRepositoryProvider)
           .exportProgressReport(group.groupCode, reportId, format);
       final extension = format == 'pdf' ? 'pdf' : 'doc';
       final directory = await getTemporaryDirectory();

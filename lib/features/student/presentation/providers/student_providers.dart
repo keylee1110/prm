@@ -14,6 +14,8 @@ import '../../srs/data/repository/srs_repository.dart';
 import '../../srs/presentation/providers/srs_provider.dart' as srs;
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
+import '../../report/data/repository/report_repository.dart';
+import '../../report/presentation/providers/report_provider.dart' as report;
 
 final myGroupProvider = FutureProvider<StudentGroup?>((ref) {
   return ref.read(studentRepositoryProvider).getMyGroup();
@@ -28,11 +30,6 @@ final studentActionsProvider =
   return StudentActions(ref);
 });
 
-final progressReportsProvider =
-    FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getProgressReports(groupCode);
-});
-
 class StudentActions extends StateNotifier<AsyncValue<void>> {
   StudentActions(this._ref) : super(const AsyncData(null));
 
@@ -45,6 +42,7 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       _ref.read(integrationRepositoryProvider);
 
   SrsRepository get _srsRepository => _ref.read(srsRepositoryProvider);
+  ReportRepository get _reportRepository => _ref.read(reportRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -167,8 +165,9 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   }
 
   Future<bool> createProgressReport(String groupCode, JsonMap data) => _run(
-        () => _repository.createProgressReport(groupCode, data),
-        invalidate: () => _ref.invalidate(progressReportsProvider(groupCode)),
+        () => _reportRepository.createProgressReport(groupCode, data),
+        invalidate: () =>
+            _ref.invalidate(report.progressReportsProvider(groupCode)),
       );
 
   Future<bool> _run(
