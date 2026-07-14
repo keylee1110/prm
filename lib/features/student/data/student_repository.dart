@@ -14,25 +14,6 @@ class StudentRepository {
 
   final Dio _dio;
 
-  Future<StudentDashboard> getDashboard() async {
-    try {
-      final responses = await Future.wait([
-        _dio.get<JsonMap>('/students/statistics'),
-        _dio.get<JsonMap>('/students/statistics/tasks-by-status'),
-        _dio.get<JsonMap>('/students/statistics/tasks'),
-        _dio.get<JsonMap>('/students/statistics/commits'),
-      ]);
-      return StudentDashboard(
-        overview: PersonalOverview.fromJson(_map(responses[0].data)),
-        tasksByStatus: TaskStatusStats.fromJson(_map(responses[1].data)),
-        taskStats: PersonalTaskStats.fromJson(_map(responses[2].data)),
-        commitStats: CommitStats.fromJson(_map(responses[3].data)),
-      );
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
   Future<StudentGroup?> getMyGroup() async {
     try {
       final response = await _dio.get<JsonMap>('/students/my-group');
