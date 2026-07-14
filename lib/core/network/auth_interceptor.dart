@@ -9,7 +9,7 @@ class AuthInterceptor extends QueuedInterceptor {
   AuthInterceptor({
     required Dio dio,
     this.onForceLogout,
-  })  : _dio = dio;
+  }) : _dio = dio;
 
   @override
   Future<void> onRequest(
@@ -42,7 +42,7 @@ class AuthInterceptor extends QueuedInterceptor {
         // Call API to refresh token
         // Use a separate Dio instance to avoid interceptor recursion
         final refreshDio = Dio(BaseOptions(baseUrl: _dio.options.baseUrl));
-        
+
         final response = await refreshDio.post(
           '/auth/refresh',
           data: {'refreshToken': refreshToken},
@@ -83,7 +83,7 @@ class AuthInterceptor extends QueuedInterceptor {
         return handler.next(err);
       }
     }
-    
+
     return handler.next(err);
   }
 }

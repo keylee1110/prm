@@ -5,7 +5,7 @@ import '../../../../core/security/secure_storage.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,8 +43,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (value) {
       // Prompt biometric authentication to confirm activation
       final authenticated = await BiometricsHelper.instance.authenticate();
+      if (!mounted) return;
       if (authenticated) {
         await SecureStorage.instance.setBiometricsEnabled(true);
+        if (!mounted) return;
         setState(() {
           _isBiometricEnabled = true;
         });
@@ -58,6 +60,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
     } else {
       await SecureStorage.instance.setBiometricsEnabled(false);
+      if (!mounted) return;
       setState(() {
         _isBiometricEnabled = false;
       });
@@ -101,7 +104,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           radius: 30,
                           backgroundColor: Colors.indigo.shade100,
                           child: Text(
-                            userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                            userName.isNotEmpty
+                                ? userName[0].toUpperCase()
+                                : 'U',
                             style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
@@ -157,8 +162,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ? 'Sử dụng Face ID hoặc Vân tay để đăng nhập nhanh'
                             : 'Thiết bị không hỗ trợ sinh trắc học'),
                         value: _isBiometricEnabled,
-                        onChanged: _isBiometricSupported ? _toggleBiometrics : null,
-                        activeColor: Colors.indigo,
+                        onChanged:
+                            _isBiometricSupported ? _toggleBiometrics : null,
+                        activeThumbColor: Colors.indigo,
                       ),
                     ],
                   ),
@@ -171,7 +177,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () {
                       ref.read(authStateProvider.notifier).logout();
-                      Navigator.of(context).pop(); // Back to main wrapper screen
+                      Navigator.of(context)
+                          .pop(); // Back to main wrapper screen
                     },
                     icon: const Icon(Icons.logout),
                     label: const Text('Đăng xuất'),

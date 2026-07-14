@@ -5,7 +5,7 @@ import '../../../../core/security/secure_storage.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -15,7 +15,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  
+
   bool _isObscure = true;
   bool _isBiometricEnabled = false;
 
@@ -141,7 +141,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Vui lòng nhập Email';
                       }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                          .hasMatch(value)) {
                         return 'Email không đúng định dạng';
                       }
                       return null;
@@ -157,7 +158,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       labelText: 'Mật khẩu',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(_isObscure ? Icons.visibility_off : Icons.visibility),
+                        icon: Icon(_isObscure
+                            ? Icons.visibility_off
+                            : Icons.visibility),
                         onPressed: () {
                           setState(() {
                             _isObscure = !_isObscure;
@@ -230,7 +233,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             icon: const Icon(Icons.fingerprint),
                             iconSize: 52,
                             color: Colors.indigo,
-                            onPressed: isLoading ? null : _authenticateWithBiometrics,
+                            onPressed:
+                                isLoading ? null : _authenticateWithBiometrics,
                             tooltip: 'Xác thực sinh trắc học',
                           ),
                         ],
