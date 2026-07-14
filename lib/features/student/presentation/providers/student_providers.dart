@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../dashboard/presentation/providers/dashboard_provider.dart'
     as dashboard;
+import '../../task/data/repository/task_repository.dart';
+import '../../task/presentation/providers/task_provider.dart' as task;
 
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
@@ -11,10 +14,6 @@ final myGroupProvider = FutureProvider<StudentGroup?>((ref) {
 
 final studentProfileProvider = FutureProvider<StudentProfile>((ref) {
   return ref.read(studentRepositoryProvider).getProfile();
-});
-
-final myTasksProvider = FutureProvider<List<StudentTask>>((ref) {
-  return ref.read(studentRepositoryProvider).getMyTasks();
 });
 
 final groupIssuesProvider =
@@ -30,11 +29,6 @@ final issueSyncStatusProvider =
 final groupRequirementsProvider =
     FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
   return ref.read(studentRepositoryProvider).getGroupRequirements(groupCode);
-});
-
-final groupTasksProvider =
-    FutureProvider.family<List<StudentTask>, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getGroupTasks(groupCode);
 });
 
 class CommitStatisticsQuery {
@@ -84,6 +78,7 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   final Ref _ref;
   StudentRepository get _repository => _ref.read(studentRepositoryProvider);
+  TaskRepository get _taskRepository => _ref.read(taskRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -100,12 +95,12 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       );
 
   Future<bool> updateTaskStatus(int taskId, String status) => _run(
-        () => _repository.updateTaskStatus(taskId, status),
+        () => _taskRepository.updateTaskStatus(taskId, status),
         invalidate: _invalidateTasks,
       );
 
   Future<bool> completeTask(int taskId) => _run(
-        () => _repository.completeTask(taskId),
+        () => _taskRepository.completeTask(taskId),
         invalidate: _invalidateTasks,
       );
 
@@ -146,19 +141,19 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   }) =>
       _run(
         () => taskId == null
-            ? _repository.createGroupTask(groupCode, data)
-            : _repository.updateGroupTask(groupCode, taskId, data),
-        invalidate: () => _ref.invalidate(groupTasksProvider(groupCode)),
+            ? _taskRepository.createGroupTask(groupCode, data)
+            : _taskRepository.updateGroupTask(groupCode, taskId, data),
+        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
       );
 
   Future<bool> createGroupTaskFromJira(String groupCode, JsonMap data) => _run(
-        () => _repository.createGroupTaskFromJira(groupCode, data),
-        invalidate: () => _ref.invalidate(groupTasksProvider(groupCode)),
+        () => _taskRepository.createGroupTaskFromJira(groupCode, data),
+        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
       );
 
   Future<bool> deleteGroupTask(String groupCode, int taskId) => _run(
-        () => _repository.deleteGroupTask(groupCode, taskId),
-        invalidate: () => _ref.invalidate(groupTasksProvider(groupCode)),
+        () => _taskRepository.deleteGroupTask(groupCode, taskId),
+        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
       );
 
   Future<bool> generateSrs(String groupCode, JsonMap data) => _run(
@@ -221,7 +216,7 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   }
 
   void _invalidateTasks() {
-    _ref.invalidate(myTasksProvider);
+    _ref.invalidate(task.myTasksProvider);
     _ref.invalidate(dashboard.studentDashboardProvider);
   }
 }
