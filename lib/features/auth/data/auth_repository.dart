@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
@@ -26,10 +28,9 @@ class AuthRepository {
       },
     );
 
-    final data = response.data;
+    final data = response.data as Map<String, dynamic>;
     final accessToken = data['accessToken'] as String;
-    final refreshToken = data['refreshToken'] as String;
-    final userJson = data['user'] as Map<String, dynamic>;
+    final refreshToken = data['refreshToken']?.toString() ?? '';
 
     // Save tokens securely
     await SecureStorage.instance.saveTokens(
@@ -37,7 +38,12 @@ class AuthRepository {
       refreshToken: refreshToken,
     );
 
-    return UserModel.fromJson(userJson);
+    final userJson = data['user'];
+    if (userJson is Map<String, dynamic>) {
+      return UserModel.fromJson(userJson);
+    }
+
+    return _userFromAccessToken(accessToken);
   }
 
   // Logout from server and clear local secure tokens
@@ -53,8 +59,40 @@ class AuthRepository {
 
   // Verify and fetch user details with existing access token
   Future<UserModel> getCurrentUser() async {
-    final response = await _dio.get('/auth/me');
-    final userJson = response.data as Map<String, dynamic>;
-    return UserModel.fromJson(userJson);
+    try {
+      final response = await _dio.get('/auth/me');
+      final userJson = response.data as Map<String, dynamic>;
+      return UserModel.fromJson(userJson);
+    } on DioException {
+      final accessToken = await SecureStorage.instance.getAccessToken();
+      if (accessToken == null || accessToken.isEmpty) rethrow;
+      return _userFromAccessToken(accessToken);
+    }
+  }
+
+  UserModel _userFromAccessToken(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3) {
+      throw const FormatException('Access token is not a valid JWT.');
+    }
+    final payload = utf8.decode(
+      base64Url.decode(base64Url.normalize(parts[1])),
+    );
+    final claims = jsonDecode(payload) as Map<String, dynamic>;
+    const nameClaim =
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name';
+    const roleClaim =
+        'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
+    return UserModel.fromJson({
+      ...claims,
+      'id': claims['sub'] ?? claims['nameid'],
+      'email': claims['email'] ?? '',
+      'fullName': claims[nameClaim] ??
+          claims['fullName'] ??
+          claims['name'] ??
+          claims['given_name'] ??
+          '',
+      'role': claims[roleClaim] ?? claims['role'],
+    });
   }
 }

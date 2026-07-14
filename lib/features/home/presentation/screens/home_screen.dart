@@ -5,15 +5,76 @@ import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
+import '../../../student/presentation/screens/github_stats_screen.dart';
+import '../../../student/presentation/screens/my_group_screen.dart';
+import '../../../student/presentation/screens/my_tasks_screen.dart';
+import '../../../student/presentation/screens/progress_reports_screen.dart';
+import '../../../student/presentation/screens/srs_documents_screen.dart';
+import '../../../student/presentation/screens/student_dashboard_screen.dart';
+import '../../../student/presentation/screens/student_kanban_screen.dart';
+import '../../../student/presentation/screens/student_profile_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({super.key});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int _selectedIndex = 0;
+
+  static const _destinations = [
+    _StudentDestination(
+      label: 'Tổng quan',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard,
+      screen: StudentDashboardScreen(),
+    ),
+    _StudentDestination(
+      label: 'Nhóm của tôi',
+      icon: Icons.groups_outlined,
+      selectedIcon: Icons.groups,
+      screen: MyGroupScreen(),
+    ),
+    _StudentDestination(
+      label: 'Công việc',
+      icon: Icons.task_outlined,
+      selectedIcon: Icons.task,
+      screen: MyTasksScreen(),
+    ),
+    _StudentDestination(
+      label: 'Kanban',
+      icon: Icons.view_kanban_outlined,
+      selectedIcon: Icons.view_kanban,
+      screen: StudentKanbanScreen(),
+    ),
+    _StudentDestination(
+      label: 'GitHub',
+      icon: Icons.commit_outlined,
+      selectedIcon: Icons.commit,
+      screen: GithubStatsScreen(),
+    ),
+    _StudentDestination(
+      label: 'Tài liệu SRS',
+      icon: Icons.description_outlined,
+      selectedIcon: Icons.description,
+      screen: SrsDocumentsScreen(),
+    ),
+    _StudentDestination(
+      label: 'Báo cáo',
+      icon: Icons.assessment_outlined,
+      selectedIcon: Icons.assessment,
+      screen: ProgressReportsScreen(),
+    ),
+    _StudentDestination(
+      label: 'Hồ sơ',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+      screen: StudentProfileScreen(),
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -87,14 +148,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: OutlinedButton(
                       onPressed: () async {
                         // User declines -> save as false so we don't prompt again
-                        await SecureStorage.instance.setBiometricsEnabled(false);
-                        if (mounted) Navigator.of(context).pop();
+                        await SecureStorage.instance
+                            .setBiometricsEnabled(false);
+                        if (context.mounted) Navigator.of(context).pop();
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(color: Colors.grey.shade300),
                       ),
-                      child: const Text('Bỏ qua', style: TextStyle(color: Colors.black)),
+                      child: const Text('Bỏ qua',
+                          style: TextStyle(color: Colors.black)),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -102,19 +165,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         Navigator.of(context).pop(); // Close sheet first
-                        
+
                         // Call biometric auth verification
-                        final authenticated = await BiometricsHelper.instance.authenticate();
+                        final authenticated =
+                            await BiometricsHelper.instance.authenticate();
                         if (authenticated) {
-                          await SecureStorage.instance.setBiometricsEnabled(true);
+                          await SecureStorage.instance
+                              .setBiometricsEnabled(true);
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Kích hoạt Sinh trắc học thành công!')),
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      'Kích hoạt Sinh trắc học thành công!')),
                             );
                           }
                         } else {
                           // Authentication failed or cancelled
-                          await SecureStorage.instance.setBiometricsEnabled(false);
+                          await SecureStorage.instance
+                              .setBiometricsEnabled(false);
                         }
                       },
                       style: ElevatedButton.styleFrom(
@@ -137,19 +205,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
-    String userName = '';
-
-    if (authState is AuthAuthenticated) {
-      userName = authState.user.fullName;
-    }
+    final userName =
+        authState is AuthAuthenticated ? authState.user.fullName : '';
+    final isExpanded = MediaQuery.sizeOf(context).width >= 840;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trang chủ JGMS'),
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
+        title: Text(_destinations[_selectedIndex].label),
         actions: [
           IconButton(
+            tooltip: 'Cài đặt',
             icon: const Icon(Icons.settings),
             onPressed: () {
               Navigator.of(context).push(
@@ -159,36 +224,79 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.check_circle_outline,
-                size: 80,
-                color: Colors.green,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Chào mừng quay trở lại, $userName!',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+      drawer: isExpanded
+          ? null
+          : NavigationDrawer(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (index) {
+                setState(() => _selectedIndex = index);
+                Navigator.pop(context);
+              },
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 24, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('JGMS',
+                          style: Theme.of(context).textTheme.titleLarge),
+                      if (userName.isNotEmpty) Text(userName),
+                    ],
+                  ),
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Bạn đã đăng nhập thành công vào hệ thống di động JGMS.',
-                style: TextStyle(color: Colors.grey),
-                textAlign: TextAlign.center,
-              ),
-            ],
+                ..._destinations.map(
+                  (destination) => NavigationDrawerDestination(
+                    icon: Icon(destination.icon),
+                    selectedIcon: Icon(destination.selectedIcon),
+                    label: Text(destination.label),
+                  ),
+                ),
+              ],
+            ),
+      body: Row(
+        children: [
+          if (isExpanded)
+            NavigationRail(
+              selectedIndex: _selectedIndex,
+              labelType: NavigationRailLabelType.all,
+              onDestinationSelected: (index) {
+                setState(() => _selectedIndex = index);
+              },
+              destinations: _destinations
+                  .map(
+                    (destination) => NavigationRailDestination(
+                      icon: Icon(destination.icon),
+                      selectedIcon: Icon(destination.selectedIcon),
+                      label: Text(destination.label),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          if (isExpanded) const VerticalDivider(width: 1),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: _destinations
+                  .map((destination) => destination.screen)
+                  .toList(growable: false),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+class _StudentDestination {
+  const _StudentDestination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.screen,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Widget screen;
 }

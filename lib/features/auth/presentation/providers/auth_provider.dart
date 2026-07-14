@@ -8,12 +8,16 @@ import '../../../../core/network/auth_interceptor.dart';
 sealed class AuthState {}
 
 class AuthInitial extends AuthState {}
+
 class AuthLoading extends AuthState {}
+
 class AuthAuthenticated extends AuthState {
   final UserModel user;
   AuthAuthenticated(this.user);
 }
+
 class AuthUnauthenticated extends AuthState {}
+
 class AuthError extends AuthState {
   final String message;
   AuthError(this.message);
@@ -26,7 +30,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // Bind Force Logout callback dynamically to resolve circular dependency
     try {
       final dio = ref.read(dioProvider);
-      final interceptor = dio.interceptors.firstWhere((i) => i is AuthInterceptor) as AuthInterceptor;
+      final interceptor = dio.interceptors
+          .firstWhere((i) => i is AuthInterceptor) as AuthInterceptor;
       interceptor.onForceLogout = () {
         handleForceLogout();
       };

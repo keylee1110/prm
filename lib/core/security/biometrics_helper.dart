@@ -3,7 +3,8 @@ import 'package:local_auth/local_auth.dart';
 
 class BiometricsHelper {
   BiometricsHelper._privateConstructor();
-  static final BiometricsHelper instance = BiometricsHelper._privateConstructor();
+  static final BiometricsHelper instance =
+      BiometricsHelper._privateConstructor();
 
   final LocalAuthentication _auth = LocalAuthentication();
 
@@ -11,10 +12,12 @@ class BiometricsHelper {
   Future<bool> isBiometricsAvailable() async {
     try {
       final bool canAuthenticateWithBiometrics = await _auth.canCheckBiometrics;
-      final bool canAuthenticate = canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
+      final bool canAuthenticate =
+          canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
       if (!canAuthenticate) return false;
 
-      final List<BiometricType> availableBiometrics = await _auth.getAvailableBiometrics();
+      final List<BiometricType> availableBiometrics =
+          await _auth.getAvailableBiometrics();
       return availableBiometrics.isNotEmpty;
     } on PlatformException catch (_) {
       return false;
@@ -25,7 +28,8 @@ class BiometricsHelper {
   Future<bool> authenticate() async {
     try {
       final bool didAuthenticate = await _auth.authenticate(
-        localizedReason: 'Vui lòng xác thực sinh trắc học để tiếp tục sử dụng ứng dụng.',
+        localizedReason:
+            'Vui lòng xác thực sinh trắc học để tiếp tục sử dụng ứng dụng.',
         options: const AuthenticationOptions(
           stickyAuth: true,
           biometricOnly: true,
@@ -37,4 +41,3 @@ class BiometricsHelper {
     }
   }
 }
-

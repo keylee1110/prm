@@ -1,0 +1,705 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/models/student_models.dart';
+import '../../data/student_repository.dart';
+import '../providers/student_providers.dart';
+import '../widgets/async_state_view.dart';
+
+class StudentKanbanScreen extends ConsumerWidget {
+  const StudentKanbanScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final group = ref.watch(myGroupProvider);
+    return group.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => AsyncErrorView(
+        error: error,
+        onRetry: () => ref.invalidate(myGroupProvider),
+      ),
+      data: (data) {
+        if (data == null) {
+          return const EmptyStateView(
+            title: 'Chưa có nhóm',
+            message: 'Bạn cần được xếp nhóm trước khi dùng Kanban.',
+          );
+        }
+        return DefaultTabController(
+          length: 3,
+          child: Column(
+            children: [
+              const TabBar(
+                tabs: [
+                  Tab(text: 'Issues'),
+                  Tab(text: 'Yêu cầu'),
+                  Tab(text: 'Công việc'),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _IssuesTab(group: data),
+                    _RequirementsTab(group: data),
+                    _GroupTasksTab(group: data),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _IssuesTab extends ConsumerWidget {
+  const _IssuesTab({required this.group});
+
+  final StudentGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final issues = ref.watch(groupIssuesProvider(group.groupCode));
+    final isRunning = ref.watch(studentActionsProvider).isLoading;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: isRunning
+                  ? null
+                  : () => ref
+                      .read(studentActionsProvider.notifier)
+                      .syncIssues(group.groupCode),
+              icon: const Icon(Icons.sync),
+              label: const Text('Đồng bộ Jira'),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _JsonList(
+            value: issues,
+            emptyMessage: 'Chưa có issue từ Jira.',
+            title: (item) => _text(item, 'issueKey', fallbackKey: 'key'),
+            subtitle: (item) => _text(item, 'summary', fallbackKey: 'title'),
+            tags: (item) => [
+              _text(item, 'status'),
+              _text(item, 'priority'),
+            ],
+            onTap: (item) => _showIssue(context, ref, item),
+            onRetry: () => ref.invalidate(groupIssuesProvider(group.groupCode)),
+            onRefresh: () =>
+                ref.refresh(groupIssuesProvider(group.groupCode).future),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showIssue(
+    BuildContext context,
+    WidgetRef ref,
+    JsonMap item,
+  ) async {
+    final issueKey = _text(item, 'issueKey', fallbackKey: 'key');
+    if (issueKey.isEmpty) return;
+    try {
+      final detail =
+          await ref.read(studentRepositoryProvider).getIssue(issueKey);
+      if (!context.mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(issueKey, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(_text(detail, 'summary')),
+                const SizedBox(height: 12),
+                Text(
+                  _text(detail, 'description').isEmpty
+                      ? 'Không có mô tả.'
+                      : _text(detail, 'description'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
+  }
+}
+
+class _RequirementsTab extends ConsumerWidget {
+  const _RequirementsTab({required this.group});
+
+  final StudentGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final requirements = ref.watch(groupRequirementsProvider(group.groupCode));
+    return Scaffold(
+      body: Column(
+        children: [
+          if (group.isLeader)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: () => ref
+                      .read(studentActionsProvider.notifier)
+                      .importRequirements(group.groupCode),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Nhập yêu cầu từ Jira'),
+                ),
+              ),
+            ),
+          Expanded(
+            child: _JsonList(
+              value: requirements,
+              emptyMessage: 'Chưa có yêu cầu.',
+              title: (item) =>
+                  '${_text(item, 'requirementCode')} · ${_text(item, 'title')}',
+              subtitle: (item) => _text(item, 'description'),
+              tags: (item) => [
+                _text(item, 'requirementType'),
+                _text(item, 'priority'),
+                _text(item, 'jiraStatus'),
+              ],
+              onRetry: () =>
+                  ref.invalidate(groupRequirementsProvider(group.groupCode)),
+              onRefresh: () => ref
+                  .refresh(groupRequirementsProvider(group.groupCode).future),
+              trailing: group.isLeader
+                  ? (item) => PopupMenuButton<String>(
+                        onSelected: (action) {
+                          if (action == 'edit') {
+                            _showRequirementForm(context, ref, group, item);
+                          } else {
+                            _deleteRequirement(context, ref, group, item);
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Chỉnh sửa'),
+                          ),
+                          PopupMenuItem(value: 'delete', child: Text('Xóa')),
+                        ],
+                      )
+                  : null,
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: group.isLeader
+          ? FloatingActionButton(
+              onPressed: () => _showRequirementForm(context, ref, group, null),
+              tooltip: 'Thêm yêu cầu',
+              child: const Icon(Icons.add),
+            )
+          : null,
+    );
+  }
+
+  Future<void> _showRequirementForm(
+    BuildContext context,
+    WidgetRef ref,
+    StudentGroup group,
+    JsonMap? existing,
+  ) async {
+    final code =
+        TextEditingController(text: _text(existing, 'requirementCode'));
+    final title = TextEditingController(text: _text(existing, 'title'));
+    final description =
+        TextEditingController(text: _text(existing, 'description'));
+    final key = GlobalKey<FormState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+        ),
+        child: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: code,
+                enabled: existing == null,
+                decoration: const InputDecoration(labelText: 'Mã yêu cầu'),
+                validator: _required,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: title,
+                decoration: const InputDecoration(labelText: 'Tiêu đề'),
+                validator: _required,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: description,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Mô tả'),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () async {
+                    if (!key.currentState!.validate()) return;
+                    final success = await ref
+                        .read(studentActionsProvider.notifier)
+                        .saveRequirement(
+                          group.groupCode,
+                          {
+                            if (existing == null)
+                              'requirementCode': code.text.trim(),
+                            'title': title.text.trim(),
+                            'description': description.text.trim(),
+                            'requirementType':
+                                _text(existing, 'requirementType').isEmpty
+                                    ? 'FUNCTIONAL'
+                                    : _text(existing, 'requirementType'),
+                            'priority': _text(existing, 'priority').isEmpty
+                                ? 'MEDIUM'
+                                : _text(existing, 'priority'),
+                          },
+                          requirementId:
+                              _nullableInt(existing?['requirementId']),
+                        );
+                    if (success && sheetContext.mounted) {
+                      Navigator.pop(sheetContext);
+                    }
+                  },
+                  child:
+                      Text(existing == null ? 'Tạo yêu cầu' : 'Lưu thay đổi'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    code.dispose();
+    title.dispose();
+    description.dispose();
+  }
+
+  Future<void> _deleteRequirement(
+    BuildContext context,
+    WidgetRef ref,
+    StudentGroup group,
+    JsonMap item,
+  ) async {
+    final confirmed = await _confirmDelete(context, _text(item, 'title'));
+    final id = _nullableInt(item['requirementId']);
+    if (confirmed && id != null) {
+      await ref
+          .read(studentActionsProvider.notifier)
+          .deleteRequirement(group.groupCode, id);
+    }
+  }
+}
+
+class _GroupTasksTab extends ConsumerWidget {
+  const _GroupTasksTab({required this.group});
+
+  final StudentGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasks = ref.watch(groupTasksProvider(group.groupCode));
+    return Scaffold(
+      body: tasks.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => AsyncErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(groupTasksProvider(group.groupCode)),
+        ),
+        data: (items) {
+          if (items.isEmpty) {
+            return const EmptyStateView(
+              title: 'Chưa có công việc nhóm',
+              message: 'Trưởng nhóm có thể tạo công việc mới.',
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.refresh(groupTasksProvider(group.groupCode).future),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final task = items[index];
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    minVerticalPadding: 12,
+                    title: Text(task.title),
+                    subtitle: Text('${task.status} · ${task.priority}'),
+                    trailing: group.isLeader
+                        ? PopupMenuButton<String>(
+                            onSelected: (action) async {
+                              if (action == 'edit') {
+                                await _showTaskForm(
+                                  context,
+                                  ref,
+                                  existing: task,
+                                );
+                                return;
+                              }
+                              final confirmed =
+                                  await _confirmDelete(context, task.title);
+                              if (confirmed) {
+                                await ref
+                                    .read(studentActionsProvider.notifier)
+                                    .deleteGroupTask(
+                                      group.groupCode,
+                                      task.taskId,
+                                    );
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Chỉnh sửa'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Xóa'),
+                              ),
+                            ],
+                          )
+                        : null,
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+      floatingActionButton: group.isLeader
+          ? FloatingActionButton(
+              onPressed: () => _showCreationMenu(context, ref),
+              tooltip: 'Thêm công việc',
+              child: const Icon(Icons.add),
+            )
+          : null,
+    );
+  }
+
+  Future<void> _showCreationMenu(BuildContext context, WidgetRef ref) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_task),
+              title: const Text('Tạo thủ công'),
+              onTap: () => Navigator.pop(context, 'manual'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.sync_alt),
+              title: const Text('Tạo từ Jira issue'),
+              onTap: () => Navigator.pop(context, 'jira'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'jira') {
+      await _showJiraTaskForm(context, ref);
+    } else {
+      await _showTaskForm(context, ref);
+    }
+  }
+
+  Future<void> _showTaskForm(
+    BuildContext context,
+    WidgetRef ref, {
+    StudentTask? existing,
+  }) async {
+    final title = TextEditingController(text: existing?.title ?? '');
+    final description =
+        TextEditingController(text: existing?.description ?? '');
+    final key = GlobalKey<FormState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+        ),
+        child: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: title,
+                decoration: const InputDecoration(labelText: 'Tiêu đề'),
+                validator: _required,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: description,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Mô tả'),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () async {
+                    if (!key.currentState!.validate()) return;
+                    final success = await ref
+                        .read(studentActionsProvider.notifier)
+                        .saveGroupTask(
+                            group.groupCode,
+                            {
+                              'title': title.text.trim(),
+                              'description': description.text.trim(),
+                              'status': existing?.status ?? 'TODO',
+                              'priority': existing?.priority ?? 'MEDIUM',
+                              if (existing?.assignedTo != null)
+                                'assignedTo': existing!.assignedTo,
+                            },
+                            taskId: existing?.taskId);
+                    if (success && sheetContext.mounted) {
+                      Navigator.pop(sheetContext);
+                    }
+                  },
+                  child: Text(
+                    existing == null ? 'Tạo công việc' : 'Lưu thay đổi',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    title.dispose();
+    description.dispose();
+  }
+
+  Future<void> _showJiraTaskForm(BuildContext context, WidgetRef ref) async {
+    final issueKey = TextEditingController();
+    final title = TextEditingController();
+    final key = GlobalKey<FormState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+        ),
+        child: Form(
+          key: key,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: issueKey,
+                decoration: const InputDecoration(labelText: 'Jira issue key'),
+                validator: _required,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: title,
+                decoration: const InputDecoration(
+                  labelText: 'Tiêu đề thay thế',
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () async {
+                    if (!key.currentState!.validate()) return;
+                    final success = await ref
+                        .read(studentActionsProvider.notifier)
+                        .createGroupTaskFromJira(group.groupCode, {
+                      'issueKey': issueKey.text.trim(),
+                      'titleOverride': title.text.trim(),
+                    });
+                    if (success && sheetContext.mounted) {
+                      Navigator.pop(sheetContext);
+                    }
+                  },
+                  child: const Text('Tạo từ Jira'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    issueKey.dispose();
+    title.dispose();
+  }
+}
+
+class _JsonList extends StatelessWidget {
+  const _JsonList({
+    required this.value,
+    required this.emptyMessage,
+    required this.title,
+    required this.subtitle,
+    required this.tags,
+    required this.onRetry,
+    required this.onRefresh,
+    this.trailing,
+    this.onTap,
+  });
+
+  final AsyncValue<List<JsonMap>> value;
+  final String emptyMessage;
+  final String Function(JsonMap) title;
+  final String Function(JsonMap) subtitle;
+  final List<String> Function(JsonMap) tags;
+  final VoidCallback onRetry;
+  final Future<void> Function() onRefresh;
+  final Widget Function(JsonMap)? trailing;
+  final ValueChanged<JsonMap>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return value.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => AsyncErrorView(error: error, onRetry: onRetry),
+      data: (items) {
+        if (items.isEmpty) {
+          return EmptyStateView(
+              title: 'Chưa có dữ liệu', message: emptyMessage);
+        }
+        return RefreshIndicator(
+          onRefresh: onRefresh,
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final visibleTags = tags(item).where((tag) => tag.isNotEmpty);
+              return Card(
+                margin: EdgeInsets.zero,
+                child: InkWell(
+                  onTap: onTap == null ? null : () => onTap!(item),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(title(item),
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                            ),
+                            if (trailing != null) trailing!(item),
+                          ],
+                        ),
+                        if (subtitle(item).isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(subtitle(item),
+                              maxLines: 3, overflow: TextOverflow.ellipsis),
+                        ],
+                        if (visibleTags.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            children: visibleTags
+                                .map((tag) => Chip(label: Text(tag)))
+                                .toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+String _text(JsonMap? item, String key, {String? fallbackKey}) {
+  if (item == null) return '';
+  return (item[key] ?? (fallbackKey == null ? null : item[fallbackKey]) ?? '')
+      .toString();
+}
+
+int? _nullableInt(dynamic value) => switch (value) {
+      int number => number,
+      num number => number.toInt(),
+      String text => int.tryParse(text),
+      _ => null,
+    };
+
+String? _required(String? value) =>
+    value == null || value.trim().isEmpty ? 'Trường này là bắt buộc' : null;
+
+Future<bool> _confirmDelete(BuildContext context, String title) async {
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Xác nhận xóa'),
+          content: Text('Bạn có chắc muốn xóa "$title"?'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Hủy')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Xóa')),
+          ],
+        ),
+      ) ??
+      false;
+}

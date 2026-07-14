@@ -14,7 +14,7 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +28,21 @@ class MyApp extends StatelessWidget {
           secondary: Colors.indigoAccent,
         ),
         useMaterial3: true,
-        fontFamily: 'Roboto', // Sử dụng font mặc định Roboto, dễ dàng đổi sang font khác
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+        ),
       ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+        ),
+      ),
+      themeMode: ThemeMode.system,
       home: const AuthWrapper(),
     );
   }
@@ -38,7 +51,7 @@ class MyApp extends StatelessWidget {
 /// Lớp Wrapper chịu trách nhiệm lắng nghe thay đổi của AuthState
 /// và tự động định tuyến (Switch Screen) giữa màn hình Login và Home.
 class AuthWrapper extends ConsumerWidget {
-  const AuthWrapper({Key? key}) : super(key: key);
+  const AuthWrapper({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
