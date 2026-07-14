@@ -39,6 +39,7 @@ class ProfileRepository {
               jiraAccountId.trim().isEmpty ? null : jiraAccountId.trim(),
         },
       );
+
       return StudentProfile.fromJson(_map(response.data));
     } on DioException catch (error) {
       throw ApiException.fromDio(error);

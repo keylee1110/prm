@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../dashboard/presentation/providers/dashboard_provider.dart'
     as dashboard;
+import '../../group/data/repository/group_repository.dart';
+import '../../profile/data/repository/profile_repository.dart';
 import '../../task/data/repository/task_repository.dart';
 import '../../task/presentation/providers/task_provider.dart' as task;
 import '../../requirement/data/repository/requirement_repository.dart';
@@ -12,17 +14,15 @@ import '../../integration/presentation/providers/integration_provider.dart'
     as integration;
 import '../../srs/data/repository/srs_repository.dart';
 import '../../srs/presentation/providers/srs_provider.dart' as srs;
-import '../../data/models/student_models.dart';
-import '../../data/student_repository.dart';
 import '../../report/data/repository/report_repository.dart';
 import '../../report/presentation/providers/report_provider.dart' as report;
+import '../../data/models/student_models.dart';
 
 final myGroupProvider = FutureProvider<StudentGroup?>((ref) {
-  return ref.read(studentRepositoryProvider).getMyGroup();
+  return ref.read(groupRepositoryProvider).getMyGroup();
 });
-
 final studentProfileProvider = FutureProvider<StudentProfile>((ref) {
-  return ref.read(studentRepositoryProvider).getProfile();
+  return ref.read(profileRepositoryProvider).getProfile();
 });
 
 final studentActionsProvider =
@@ -34,7 +34,7 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   StudentActions(this._ref) : super(const AsyncData(null));
 
   final Ref _ref;
-  StudentRepository get _repository => _ref.read(studentRepositoryProvider);
+
   TaskRepository get _taskRepository => _ref.read(taskRepositoryProvider);
   RequirementRepository get _requirementRepository =>
       _ref.read(requirementRepositoryProvider);
@@ -43,6 +43,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   SrsRepository get _srsRepository => _ref.read(srsRepositoryProvider);
   ReportRepository get _reportRepository => _ref.read(reportRepositoryProvider);
+  ProfileRepository get _profileRepository =>
+      _ref.read(profileRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -50,7 +52,7 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
     required String jiraAccountId,
   }) =>
       _run(
-        () => _repository.updateProfile(
+        () => _profileRepository.updateProfile(
           phone: phone,
           githubUsername: githubUsername,
           jiraAccountId: jiraAccountId,
