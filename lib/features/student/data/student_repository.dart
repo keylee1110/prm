@@ -55,19 +55,6 @@ class StudentRepository {
     }
   }
 
-  Future<List<JsonMap>> getProgressReports(String groupCode) =>
-      _getList('/students/groups/$groupCode/progress-reports');
-
-  Future<JsonMap> getProgressReportTemplate(String groupCode) =>
-      _getMap('/students/groups/$groupCode/progress-reports/template');
-
-  Future<void> createProgressReport(String groupCode, JsonMap data) => _request(
-        () => _dio.post<void>(
-          '/students/groups/$groupCode/progress-reports',
-          data: data,
-        ),
-      );
-
   Future<List<int>> exportProgressReport(
     String groupCode,
     int reportId,
@@ -80,40 +67,6 @@ class StudentRepository {
         options: Options(responseType: ResponseType.bytes),
       );
       return response.data ?? const [];
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
-  Future<List<JsonMap>> _getList(String path) async {
-    try {
-      final response = await _dio.get<List<dynamic>>(path);
-      return (response.data ?? const [])
-          .whereType<JsonMap>()
-          .toList(growable: false);
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
-  Future<JsonMap> _getMap(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-  }) async {
-    try {
-      final response = await _dio.get<JsonMap>(
-        path,
-        queryParameters: queryParameters,
-      );
-      return _map(response.data);
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
-
-  Future<void> _request(Future<Response<void>> Function() request) async {
-    try {
-      await request();
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }
