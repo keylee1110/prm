@@ -7,10 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/student_models.dart';
-import '../../data/student_repository.dart';
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
 import '../../requirement/data/repository/requirement_repository.dart';
+import '../../srs/data/repository/srs_repository.dart';
+import '../../srs/presentation/providers/srs_provider.dart' as srs;
 
 class SrsDocumentsScreen extends ConsumerWidget {
   const SrsDocumentsScreen({super.key});
@@ -44,13 +45,14 @@ class _DocumentList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final documents = ref.watch(srsDocumentsProvider(group.groupCode));
+    final documents = ref.watch(srs.srsDocumentsProvider(group.groupCode));
     return Scaffold(
       body: documents.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => AsyncErrorView(
           error: error,
-          onRetry: () => ref.invalidate(srsDocumentsProvider(group.groupCode)),
+          onRetry: () =>
+              ref.invalidate(srs.srsDocumentsProvider(group.groupCode)),
         ),
         data: (items) {
           if (items.isEmpty) {
@@ -62,7 +64,7 @@ class _DocumentList extends ConsumerWidget {
           }
           return RefreshIndicator(
             onRefresh: () =>
-                ref.refresh(srsDocumentsProvider(group.groupCode).future),
+                ref.refresh(srs.srsDocumentsProvider(group.groupCode).future),
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
@@ -110,7 +112,7 @@ class _DocumentList extends ConsumerWidget {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
     try {
-      final detail = await ref.read(studentRepositoryProvider).getSrsDocument(
+      final detail = await ref.read(srsRepositoryProvider).getSrsDocument(
             group.groupCode,
             id,
           );
@@ -411,7 +413,7 @@ class _DocumentList extends ConsumerWidget {
   ) async {
     try {
       final html = await ref
-          .read(studentRepositoryProvider)
+          .read(srsRepositoryProvider)
           .downloadSrsHtml(group.groupCode, documentId);
       await _shareFile('srs-$documentId.html', utf8.encode(html));
     } catch (error) {
@@ -426,7 +428,7 @@ class _DocumentList extends ConsumerWidget {
   ) async {
     try {
       final bytes = await ref
-          .read(studentRepositoryProvider)
+          .read(srsRepositoryProvider)
           .downloadSrsDoc(group.groupCode, documentId);
       await _shareFile('srs-$documentId.doc', bytes);
     } catch (error) {

@@ -10,6 +10,8 @@ import '../../requirement/presentation/providers/requirement_provider.dart'
 import '../../integration/data/repository/integration_repository.dart';
 import '../../integration/presentation/providers/integration_provider.dart'
     as integration;
+import '../../srs/data/repository/srs_repository.dart';
+import '../../srs/presentation/providers/srs_provider.dart' as srs;
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
 
@@ -24,10 +26,6 @@ final studentProfileProvider = FutureProvider<StudentProfile>((ref) {
 final studentActionsProvider =
     StateNotifierProvider<StudentActions, AsyncValue<void>>((ref) {
   return StudentActions(ref);
-});
-final srsDocumentsProvider =
-    FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getSrsDocuments(groupCode);
 });
 
 final progressReportsProvider =
@@ -45,6 +43,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       _ref.read(requirementRepositoryProvider);
   IntegrationRepository get _integrationRepository =>
       _ref.read(integrationRepositoryProvider);
+
+  SrsRepository get _srsRepository => _ref.read(srsRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -128,8 +128,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       );
 
   Future<bool> generateSrs(String groupCode, JsonMap data) => _run(
-        () => _repository.generateSrsDocument(groupCode, data),
-        invalidate: () => _ref.invalidate(srsDocumentsProvider(groupCode)),
+        () => _srsRepository.generateSrsDocument(groupCode, data),
+        invalidate: () => _ref.invalidate(srs.srsDocumentsProvider(groupCode)),
       );
 
   Future<bool> updateSrs(
@@ -138,8 +138,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
     JsonMap data,
   ) =>
       _run(
-        () => _repository.updateSrsDocument(groupCode, documentId, data),
-        invalidate: () => _ref.invalidate(srsDocumentsProvider(groupCode)),
+        () => _srsRepository.updateSrsDocument(groupCode, documentId, data),
+        invalidate: () => _ref.invalidate(srs.srsDocumentsProvider(groupCode)),
       );
 
   Future<bool> regenerateSrs(
@@ -148,15 +148,16 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
     JsonMap data,
   ) =>
       _run(
-        () => _repository.regenerateSrsDocument(groupCode, documentId, data),
-        invalidate: () => _ref.invalidate(srsDocumentsProvider(groupCode)),
+        () => _srsRepository.regenerateSrsDocument(groupCode, documentId, data),
+        invalidate: () => _ref.invalidate(srs.srsDocumentsProvider(groupCode)),
       );
 
   Future<JsonMap?> generateSrsWithAi(String groupCode, JsonMap data) async {
     state = const AsyncLoading();
     try {
-      final result = await _repository.generateSrsDocumentAi(groupCode, data);
-      _ref.invalidate(srsDocumentsProvider(groupCode));
+      final result =
+          await _srsRepository.generateSrsDocumentAi(groupCode, data);
+      _ref.invalidate(srs.srsDocumentsProvider(groupCode));
       state = const AsyncData(null);
       return result;
     } catch (error, stackTrace) {
