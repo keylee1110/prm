@@ -7,6 +7,9 @@ import '../../task/presentation/providers/task_provider.dart' as task;
 import '../../requirement/data/repository/requirement_repository.dart';
 import '../../requirement/presentation/providers/requirement_provider.dart'
     as requirement;
+import '../../integration/data/repository/integration_repository.dart';
+import '../../integration/presentation/providers/integration_provider.dart'
+    as integration;
 import '../../data/models/student_models.dart';
 import '../../data/student_repository.dart';
 
@@ -18,43 +21,10 @@ final studentProfileProvider = FutureProvider<StudentProfile>((ref) {
   return ref.read(studentRepositoryProvider).getProfile();
 });
 
-final groupIssuesProvider =
-    FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getGroupIssues(groupCode);
+final studentActionsProvider =
+    StateNotifierProvider<StudentActions, AsyncValue<void>>((ref) {
+  return StudentActions(ref);
 });
-
-final issueSyncStatusProvider =
-    FutureProvider.family<JsonMap, String>((ref, groupCode) {
-  return ref.read(studentRepositoryProvider).getIssueSyncStatus(groupCode);
-});
-
-class CommitStatisticsQuery {
-  const CommitStatisticsQuery(this.groupCode, {this.startDate, this.endDate});
-
-  final String groupCode;
-  final DateTime? startDate;
-  final DateTime? endDate;
-
-  @override
-  bool operator ==(Object other) =>
-      other is CommitStatisticsQuery &&
-      other.groupCode == groupCode &&
-      other.startDate == startDate &&
-      other.endDate == endDate;
-
-  @override
-  int get hashCode => Object.hash(groupCode, startDate, endDate);
-}
-
-final groupCommitStatisticsProvider =
-    FutureProvider.family<JsonMap, CommitStatisticsQuery>((ref, query) {
-  return ref.read(studentRepositoryProvider).getGroupCommitStatistics(
-        query.groupCode,
-        startDate: query.startDate,
-        endDate: query.endDate,
-      );
-});
-
 final srsDocumentsProvider =
     FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {
   return ref.read(studentRepositoryProvider).getSrsDocuments(groupCode);
@@ -65,11 +35,6 @@ final progressReportsProvider =
   return ref.read(studentRepositoryProvider).getProgressReports(groupCode);
 });
 
-final studentActionsProvider =
-    StateNotifierProvider<StudentActions, AsyncValue<void>>((ref) {
-  return StudentActions(ref);
-});
-
 class StudentActions extends StateNotifier<AsyncValue<void>> {
   StudentActions(this._ref) : super(const AsyncData(null));
 
@@ -78,6 +43,8 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   TaskRepository get _taskRepository => _ref.read(taskRepositoryProvider);
   RequirementRepository get _requirementRepository =>
       _ref.read(requirementRepositoryProvider);
+  IntegrationRepository get _integrationRepository =>
+      _ref.read(integrationRepositoryProvider);
 
   Future<bool> updateProfile({
     required String phone,
@@ -104,10 +71,10 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       );
 
   Future<bool> syncIssues(String groupCode) => _run(
-        () => _repository.syncGroupIssues(groupCode),
+        () => _integrationRepository.syncGroupIssues(groupCode),
         invalidate: () {
-          _ref.invalidate(groupIssuesProvider(groupCode));
-          _ref.invalidate(issueSyncStatusProvider(groupCode));
+          _ref.invalidate(integration.groupIssuesProvider(groupCode));
+          _ref.invalidate(integration.issueSyncStatusProvider(groupCode));
         },
       );
 

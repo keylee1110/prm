@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
-import '../../data/student_repository.dart';
+
 import '../providers/student_providers.dart';
 import '../widgets/async_state_view.dart';
+import '../../integration/data/repository/integration_repository.dart';
 
 class MyTasksScreen extends ConsumerStatefulWidget {
   const MyTasksScreen({super.key});
@@ -207,13 +208,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     message.dispose();
     if (result == null) return;
     try {
-      final suggestion = await ref
-          .read(studentRepositoryProvider)
-          .generateCommitLine(
-            taskId: task.taskId,
-            jiraIssueKey: task.jiraIssueKey.isEmpty ? null : task.jiraIssueKey,
-            customMessage: result.trim().isEmpty ? null : result.trim(),
-          );
+      final customMessage = result.trim().isEmpty ? null : result.trim();
+
+      final suggestion =
+          await ref.read(integrationRepositoryProvider).generateCommitLine(
+                taskId: task.taskId,
+                jiraIssueKey: task.jiraIssueKey,
+                customMessage: customMessage,
+              );
       if (!sheetContext.mounted) return;
       await showDialog<void>(
         context: sheetContext,
