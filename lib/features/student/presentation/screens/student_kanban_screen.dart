@@ -7,6 +7,7 @@ import '../../data/models/student_models.dart';
 import '../../group/presentation/providers/group_provider.dart';
 import '../providers/student_actions.dart';
 import '../widgets/async_state_view.dart';
+import '../../requirement/presentation/providers/requirement_actions.dart';
 import '../../requirement/presentation/providers/requirement_provider.dart';
 import '../../integration/data/repository/integration_repository.dart';
 import '../../integration/presentation/providers/integration_provider.dart';
@@ -169,7 +170,7 @@ class _RequirementsTab extends ConsumerWidget {
                 height: 48,
                 child: OutlinedButton.icon(
                   onPressed: () => ref
-                      .read(studentActionsProvider.notifier)
+                      .read(requirementActionsProvider.notifier)
                       .importRequirements(group.groupCode),
                   icon: const Icon(Icons.download_outlined),
                   label: const Text('Nhập yêu cầu từ Jira'),
@@ -278,7 +279,7 @@ class _RequirementsTab extends ConsumerWidget {
                   onPressed: () async {
                     if (!key.currentState!.validate()) return;
                     final success = await ref
-                        .read(studentActionsProvider.notifier)
+                        .read(requirementActionsProvider.notifier)
                         .saveRequirement(
                           group.groupCode,
                           {
@@ -325,7 +326,7 @@ class _RequirementsTab extends ConsumerWidget {
     final id = _nullableInt(item['requirementId']);
     if (confirmed && id != null) {
       await ref
-          .read(studentActionsProvider.notifier)
+          .read(requirementActionsProvider.notifier)
           .deleteRequirement(group.groupCode, id);
     }
   }

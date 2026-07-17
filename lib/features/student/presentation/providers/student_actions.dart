@@ -4,10 +4,6 @@ import '../../data/models/student_models.dart';
 
 import '../../profile/data/repository/profile_repository.dart';
 
-import '../../requirement/data/repository/requirement_repository.dart';
-import '../../requirement/presentation/providers/requirement_provider.dart'
-    as requirement;
-
 import '../../integration/data/repository/integration_repository.dart';
 import '../../integration/presentation/providers/integration_provider.dart'
     as integration;
@@ -30,8 +26,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   final Ref _ref;
 
-  RequirementRepository get _requirementRepository =>
-      _ref.read(requirementRepositoryProvider);
   IntegrationRepository get _integrationRepository =>
       _ref.read(integrationRepositoryProvider);
 
@@ -60,33 +54,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
           _ref.invalidate(integration.groupIssuesProvider(groupCode));
           _ref.invalidate(integration.issueSyncStatusProvider(groupCode));
         },
-      );
-
-  Future<bool> saveRequirement(
-    String groupCode,
-    JsonMap data, {
-    int? requirementId,
-  }) =>
-      _run(
-        () => requirementId == null
-            ? _requirementRepository.createRequirement(groupCode, data)
-            : _requirementRepository.updateRequirement(
-                groupCode, requirementId, data),
-        invalidate: () =>
-            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
-      );
-
-  Future<bool> deleteRequirement(String groupCode, int requirementId) => _run(
-        () =>
-            _requirementRepository.deleteRequirement(groupCode, requirementId),
-        invalidate: () =>
-            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
-      );
-
-  Future<bool> importRequirements(String groupCode) => _run(
-        () => _requirementRepository.importRequirements(groupCode),
-        invalidate: () =>
-            _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
       );
 
   Future<bool> generateSrs(String groupCode, JsonMap data) => _run(
