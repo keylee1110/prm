@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import '../../task/presentation/providers/task_actions.dart';
 import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
-import '../providers/student_actions.dart';
 
 import '../widgets/async_state_view.dart';
 import '../../integration/data/repository/integration_repository.dart';
@@ -22,8 +22,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(myTasksProvider);
-    final action = ref.watch(studentActionsProvider);
-    ref.listen(studentActionsProvider, (_, next) {
+    final action = ref.watch(taskActionsProvider);
+    ref.listen(taskActionsProvider, (_, next) {
       next.whenOrNull(
         error: (error, _) => ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error.toString())),
@@ -143,7 +143,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                                   : () async {
                                       Navigator.pop(context);
                                       await ref
-                                          .read(studentActionsProvider.notifier)
+                                          .read(taskActionsProvider.notifier)
                                           .updateTaskStatus(
                                               task.taskId, 'IN_PROGRESS');
                                     },
@@ -159,7 +159,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                           onPressed: () async {
                             Navigator.pop(context);
                             await ref
-                                .read(studentActionsProvider.notifier)
+                                .read(taskActionsProvider.notifier)
                                 .completeTask(task.taskId);
                           },
                           icon: const Icon(Icons.check),

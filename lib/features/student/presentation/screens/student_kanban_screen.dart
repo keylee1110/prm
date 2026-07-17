@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../task/presentation/providers/task_actions.dart';
 import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
 
@@ -382,7 +383,7 @@ class _GroupTasksTab extends ConsumerWidget {
                                   await _confirmDelete(context, task.title);
                               if (confirmed) {
                                 await ref
-                                    .read(studentActionsProvider.notifier)
+                                    .read(taskActionsProvider.notifier)
                                     .deleteGroupTask(
                                       group.groupCode,
                                       task.taskId,
@@ -483,7 +484,7 @@ class _GroupTasksTab extends ConsumerWidget {
     if (!confirmed || !context.mounted) return;
 
     final success = await ref
-        .read(studentActionsProvider.notifier)
+        .read(taskActionsProvider.notifier)
         .importAssignedTasksFromJira(group.groupCode);
     if (!context.mounted) return;
 
@@ -542,7 +543,7 @@ class _GroupTasksTab extends ConsumerWidget {
                   onPressed: () async {
                     if (!key.currentState!.validate()) return;
                     final success = await ref
-                        .read(studentActionsProvider.notifier)
+                        .read(taskActionsProvider.notifier)
                         .saveGroupTask(
                             group.groupCode,
                             {
@@ -612,7 +613,7 @@ class _GroupTasksTab extends ConsumerWidget {
                   onPressed: () async {
                     if (!key.currentState!.validate()) return;
                     final success = await ref
-                        .read(studentActionsProvider.notifier)
+                        .read(taskActionsProvider.notifier)
                         .createGroupTaskFromJira(group.groupCode, {
                       'issueKey': issueKey.text.trim(),
                       'titleOverride': title.text.trim(),

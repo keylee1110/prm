@@ -4,12 +4,6 @@ import '../../data/models/student_models.dart';
 
 import '../../profile/data/repository/profile_repository.dart';
 
-import '../../dashboard/presentation/providers/dashboard_provider.dart'
-    as dashboard;
-
-import '../../task/data/repository/task_repository.dart';
-import '../../task/presentation/providers/task_provider.dart' as task;
-
 import '../../requirement/data/repository/requirement_repository.dart';
 import '../../requirement/presentation/providers/requirement_provider.dart'
     as requirement;
@@ -36,7 +30,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   final Ref _ref;
 
-  TaskRepository get _taskRepository => _ref.read(taskRepositoryProvider);
   RequirementRepository get _requirementRepository =>
       _ref.read(requirementRepositoryProvider);
   IntegrationRepository get _integrationRepository =>
@@ -59,16 +52,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
           jiraAccountId: jiraAccountId,
         ),
         invalidate: () => _ref.invalidate(studentProfileProvider),
-      );
-
-  Future<bool> updateTaskStatus(int taskId, String status) => _run(
-        () => _taskRepository.updateTaskStatus(taskId, status),
-        invalidate: _invalidateTasks,
-      );
-
-  Future<bool> completeTask(int taskId) => _run(
-        () => _taskRepository.completeTask(taskId),
-        invalidate: _invalidateTasks,
       );
 
   Future<bool> syncIssues(String groupCode) => _run(
@@ -104,33 +87,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
         () => _requirementRepository.importRequirements(groupCode),
         invalidate: () =>
             _ref.invalidate(requirement.groupRequirementsProvider(groupCode)),
-      );
-
-  Future<bool> saveGroupTask(
-    String groupCode,
-    JsonMap data, {
-    int? taskId,
-  }) =>
-      _run(
-        () => taskId == null
-            ? _taskRepository.createGroupTask(groupCode, data)
-            : _taskRepository.updateGroupTask(groupCode, taskId, data),
-        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
-      );
-
-  Future<bool> createGroupTaskFromJira(String groupCode, JsonMap data) => _run(
-        () => _taskRepository.createGroupTaskFromJira(groupCode, data),
-        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
-      );
-
-  Future<bool> importAssignedTasksFromJira(String groupCode) => _run(
-        () => _taskRepository.importAssignedTasksFromJira(groupCode),
-        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
-      );
-
-  Future<bool> deleteGroupTask(String groupCode, int taskId) => _run(
-        () => _taskRepository.deleteGroupTask(groupCode, taskId),
-        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
       );
 
   Future<bool> generateSrs(String groupCode, JsonMap data) => _run(
@@ -192,10 +148,5 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
       state = AsyncError(error, stackTrace);
       return false;
     }
-  }
-
-  void _invalidateTasks() {
-    _ref.invalidate(task.myTasksProvider);
-    _ref.invalidate(dashboard.studentDashboardProvider);
   }
 }
