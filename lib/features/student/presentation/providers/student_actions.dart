@@ -123,6 +123,11 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
         invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
       );
 
+  Future<bool> importAssignedTasksFromJira(String groupCode) => _run(
+        () => _taskRepository.importAssignedTasksFromJira(groupCode),
+        invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),
+      );
+
   Future<bool> deleteGroupTask(String groupCode, int taskId) => _run(
         () => _taskRepository.deleteGroupTask(groupCode, taskId),
         invalidate: () => _ref.invalidate(task.groupTasksProvider(groupCode)),

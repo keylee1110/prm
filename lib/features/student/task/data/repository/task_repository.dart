@@ -58,6 +58,12 @@ class TaskRepository {
         ),
       );
 
+  Future<void> importAssignedTasksFromJira(String groupCode) => _request(
+        () => _dio.post<void>(
+          '/students/groups/$groupCode/tasks/import-assigned-from-jira',
+        ),
+      );
+
   Future<void> updateGroupTask(
     String groupCode,
     int taskId,

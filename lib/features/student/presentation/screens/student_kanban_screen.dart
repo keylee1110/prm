@@ -436,16 +436,66 @@ class _GroupTasksTab extends ConsumerWidget {
               title: const Text('Tạo từ Jira issue'),
               onTap: () => Navigator.pop(context, 'jira'),
             ),
+            ListTile(
+              leading: const Icon(Icons.download_for_offline_outlined),
+              title: const Text('Nhập các task được giao từ Jira'),
+              onTap: () => Navigator.pop(context, 'import-assigned'),
+            ),
           ],
         ),
       ),
     );
     if (!context.mounted || choice == null) return;
-    if (choice == 'jira') {
+    if (choice == 'import-assigned') {
+      await _importAssignedTasks(context, ref);
+    } else if (choice == 'jira') {
       await _showJiraTaskForm(context, ref);
     } else {
       await _showTaskForm(context, ref);
     }
+  }
+
+  Future<void> _importAssignedTasks(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Nhập task từ Jira?'),
+            content: const Text(
+              'Hệ thống sẽ nhập các Jira task đang được giao cho thành viên '
+              'trong nhóm.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Nhập task'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !context.mounted) return;
+
+    final success = await ref
+        .read(studentActionsProvider.notifier)
+        .importAssignedTasksFromJira(group.groupCode);
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Đã nhập các task được giao từ Jira.'
+              : 'Không thể nhập task từ Jira. Vui lòng thử lại.',
+        ),
+      ),
+    );
   }
 
   Future<void> _showTaskForm(
