@@ -15,10 +15,15 @@ class DashboardRepository {
   DashboardRepository(this._dio);
 
   final Dio _dio;
-  Future<StudentDashboard> getDashboard() async {
+  Future<StudentDashboard> getDashboard({int? projectId}) async {
     try {
       final responses = await Future.wait([
-        _dio.get<JsonMap>('/students/statistics'),
+        _dio.get<JsonMap>(
+          '/students/statistics',
+          queryParameters: {
+            if (projectId != null) 'projectId': projectId,
+          },
+        ),
         _dio.get<JsonMap>('/students/statistics/tasks-by-status'),
         _dio.get<JsonMap>('/students/statistics/tasks'),
         _dio.get<JsonMap>('/students/statistics/commits'),
