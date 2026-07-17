@@ -1,12 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../profile/data/repository/profile_repository.dart';
-
 import '../../integration/data/repository/integration_repository.dart';
 import '../../integration/presentation/providers/integration_provider.dart'
     as integration;
-
-import '../../profile/presentation/providers/profile_provider.dart';
 
 final studentActionsProvider =
     StateNotifierProvider<StudentActions, AsyncValue<void>>((ref) {
@@ -20,23 +16,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
 
   IntegrationRepository get _integrationRepository =>
       _ref.read(integrationRepositoryProvider);
-
-  ProfileRepository get _profileRepository =>
-      _ref.read(profileRepositoryProvider);
-
-  Future<bool> updateProfile({
-    required String phone,
-    required String githubUsername,
-    required String jiraAccountId,
-  }) =>
-      _run(
-        () => _profileRepository.updateProfile(
-          phone: phone,
-          githubUsername: githubUsername,
-          jiraAccountId: jiraAccountId,
-        ),
-        invalidate: () => _ref.invalidate(studentProfileProvider),
-      );
 
   Future<bool> syncIssues(String groupCode) => _run(
         () => _integrationRepository.syncGroupIssues(groupCode),

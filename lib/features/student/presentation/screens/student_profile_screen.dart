@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/student_models.dart';
+import '../../profile/presentation/providers/profile_actions.dart';
 import '../../profile/presentation/providers/profile_provider.dart';
-import '../providers/student_actions.dart';
 import '../widgets/async_state_view.dart';
 
 class StudentProfileScreen extends ConsumerWidget {
@@ -126,7 +126,7 @@ class StudentProfileScreen extends ConsumerWidget {
                 child: FilledButton(
                   onPressed: () async {
                     final success = await ref
-                        .read(studentActionsProvider.notifier)
+                        .read(profileActionsProvider.notifier)
                         .updateProfile(
                           phone: phone.text,
                           githubUsername: github.text,
