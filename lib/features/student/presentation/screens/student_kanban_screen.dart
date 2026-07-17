@@ -5,11 +5,11 @@ import '../../task/presentation/providers/task_provider.dart';
 import '../../data/models/student_models.dart';
 
 import '../../group/presentation/providers/group_provider.dart';
-import '../providers/student_actions.dart';
 import '../widgets/async_state_view.dart';
 import '../../requirement/presentation/providers/requirement_actions.dart';
 import '../../requirement/presentation/providers/requirement_provider.dart';
 import '../../integration/data/repository/integration_repository.dart';
+import '../../integration/presentation/providers/integration_actions.dart';
 import '../../integration/presentation/providers/integration_provider.dart';
 
 class StudentKanbanScreen extends ConsumerWidget {
@@ -67,7 +67,7 @@ class _IssuesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final issues = ref.watch(groupIssuesProvider(group.groupCode));
-    final isRunning = ref.watch(studentActionsProvider).isLoading;
+    final isRunning = ref.watch(integrationActionsProvider).isLoading;
     return Column(
       children: [
         Padding(
@@ -79,7 +79,7 @@ class _IssuesTab extends ConsumerWidget {
               onPressed: isRunning
                   ? null
                   : () => ref
-                      .read(studentActionsProvider.notifier)
+                      .read(integrationActionsProvider.notifier)
                       .syncIssues(group.groupCode),
               icon: const Icon(Icons.sync),
               label: const Text('Đồng bộ Jira'),
