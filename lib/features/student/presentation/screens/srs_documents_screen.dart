@@ -7,11 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/student_models.dart';
-import '../providers/student_actions.dart';
 import '../../group/presentation/providers/group_provider.dart';
 import '../widgets/async_state_view.dart';
 import '../../requirement/data/repository/requirement_repository.dart';
 import '../../srs/data/repository/srs_repository.dart';
+import '../../srs/presentation/providers/srs_actions.dart';
 import '../../srs/presentation/providers/srs_provider.dart' as srs;
 
 class SrsDocumentsScreen extends ConsumerWidget {
@@ -164,7 +164,7 @@ class _DocumentList extends ConsumerWidget {
                     FilledButton.icon(
                       onPressed: () async {
                         final success = await ref
-                            .read(studentActionsProvider.notifier)
+                            .read(srsActionsProvider.notifier)
                             .regenerateSrs(group.groupCode, id, {
                           'requirementIds': <int>[],
                           'importFromJira': false,
@@ -297,7 +297,7 @@ class _DocumentList extends ConsumerWidget {
                       'scope': scope.text.trim(),
                     };
                     final documentId = _intValue(existing?['documentId']);
-                    final actions = ref.read(studentActionsProvider.notifier);
+                    final actions = ref.read(srsActionsProvider.notifier);
                     final success = documentId == null
                         ? await actions.generateSrs(group.groupCode, {
                             ...data,
@@ -385,7 +385,7 @@ class _DocumentList extends ConsumerWidget {
                           ? null
                           : () async {
                               final result = await ref
-                                  .read(studentActionsProvider.notifier)
+                                  .read(srsActionsProvider.notifier)
                                   .generateSrsWithAi(
                                 group.groupCode,
                                 {'requirementIds': selected.toList()},
