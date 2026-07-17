@@ -1,15 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/student_models.dart';
-
 import '../../profile/data/repository/profile_repository.dart';
 
 import '../../integration/data/repository/integration_repository.dart';
 import '../../integration/presentation/providers/integration_provider.dart'
     as integration;
-
-import '../../report/data/repository/report_repository.dart';
-import '../../report/presentation/providers/report_provider.dart' as report;
 
 import '../../profile/presentation/providers/profile_provider.dart';
 
@@ -26,7 +21,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
   IntegrationRepository get _integrationRepository =>
       _ref.read(integrationRepositoryProvider);
 
-  ReportRepository get _reportRepository => _ref.read(reportRepositoryProvider);
   ProfileRepository get _profileRepository =>
       _ref.read(profileRepositoryProvider);
 
@@ -50,12 +44,6 @@ class StudentActions extends StateNotifier<AsyncValue<void>> {
           _ref.invalidate(integration.groupIssuesProvider(groupCode));
           _ref.invalidate(integration.issueSyncStatusProvider(groupCode));
         },
-      );
-
-  Future<bool> createProgressReport(String groupCode, JsonMap data) => _run(
-        () => _reportRepository.createProgressReport(groupCode, data),
-        invalidate: () =>
-            _ref.invalidate(report.progressReportsProvider(groupCode)),
       );
 
   Future<bool> _run(
