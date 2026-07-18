@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../data/models/student_models.dart';
-import '../../group/presentation/providers/group_provider.dart';
-import '../widgets/async_state_view.dart';
-import '../../requirement/data/repository/requirement_repository.dart';
-import '../../srs/data/repository/srs_repository.dart';
-import '../../srs/presentation/providers/srs_actions.dart';
-import '../../srs/presentation/providers/srs_provider.dart' as srs;
+import '../../../data/models/student_models.dart';
+import '../../../group/presentation/providers/group_provider.dart';
+import '../../../presentation/widgets/async_state_view.dart';
+import '../../../requirement/data/repository/requirement_repository.dart';
+import '../../data/repository/srs_repository.dart';
+import '../providers/srs_actions.dart';
+import '../providers/srs_provider.dart' as srs;
 
 class SrsDocumentsScreen extends ConsumerWidget {
   const SrsDocumentsScreen({super.key});
