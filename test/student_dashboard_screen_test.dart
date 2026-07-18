@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jgms_mobile/features/student/data/models/student_models.dart';
+import 'package:jgms_mobile/features/student/dashboard/data/models/dashboard_models.dart';
 import 'package:jgms_mobile/features/student/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:jgms_mobile/features/student/dashboard/presentation/screens/student_dashboard_screen.dart';
 

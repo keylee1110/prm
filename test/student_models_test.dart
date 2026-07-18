@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jgms_mobile/features/auth/data/models/user_model.dart';
-import 'package:jgms_mobile/features/student/data/models/student_models.dart';
+import 'package:jgms_mobile/features/student/dashboard/data/models/dashboard_models.dart';
+import 'package:jgms_mobile/features/student/data/models/student_models.dart'
+    show StudentGroup;
 
 void main() {
   group('Student models', () {

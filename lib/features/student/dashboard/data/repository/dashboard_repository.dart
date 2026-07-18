@@ -5,7 +5,8 @@ import '../../../../../core/network/api_exception.dart';
 import '../../../../../core/network/dio_client.dart';
 
 // Tạm thời vẫn dùng model cũ
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
+import '../models/dashboard_models.dart';
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
   return DashboardRepository(ref.read(dioProvider));
