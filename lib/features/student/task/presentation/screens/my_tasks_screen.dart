@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import '../../task/presentation/providers/task_actions.dart';
-import '../../task/presentation/providers/task_provider.dart';
-import '../../data/models/student_models.dart';
-
-import '../widgets/async_state_view.dart';
-import '../../integration/data/repository/integration_repository.dart';
+import '../../../data/models/student_models.dart';
+import '../../../integration/data/repository/integration_repository.dart';
+import '../../../presentation/widgets/async_state_view.dart';
+import '../providers/task_actions.dart';
+import '../providers/task_provider.dart';
 
 class MyTasksScreen extends ConsumerStatefulWidget {
   const MyTasksScreen({super.key});
