@@ -57,6 +57,19 @@ class AuthRepository {
     return _userFromAccessToken(accessToken);
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _dio.put<void>(
+      '/auth/change-password',
+      data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
   UserModel _userFromAccessToken(String token) {
     final parts = token.split('.');
     if (parts.length != 3) {
