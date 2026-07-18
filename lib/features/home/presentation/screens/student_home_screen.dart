@@ -14,14 +14,14 @@ import '../../../student/dashboard/presentation/screens/student_dashboard_screen
 import '../../../student/kanban/presentation/screens/student_kanban_screen.dart';
 import '../../../student/profile/presentation/screens/student_profile_screen.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+class StudentHomeScreen extends ConsumerStatefulWidget {
+  const StudentHomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<StudentHomeScreen> createState() => _StudentHomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
   int _selectedIndex = 0;
 
   static const _destinations = [

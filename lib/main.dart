@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
-import 'features/home/presentation/screens/home_screen.dart';
+import 'features/home/presentation/screens/role_home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,7 +73,7 @@ class AuthWrapper extends ConsumerWidget {
             ),
           ),
         ),
-      AuthAuthenticated() => const HomeScreen(),
+      AuthAuthenticated(:final user) => RoleHomeScreen(user: user),
       AuthUnauthenticated() || AuthError() => const LoginScreen(),
     };
   }
