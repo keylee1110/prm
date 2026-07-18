@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../data/models/student_models.dart';
-import '../../group/presentation/providers/group_provider.dart';
+import '../../../data/models/student_models.dart';
+import '../../../group/presentation/providers/group_provider.dart';
 
-import '../widgets/async_state_view.dart';
-import '../../report/data/repository/report_repository.dart';
-import '../../report/presentation/providers/report_actions.dart';
-import '../../report/presentation/providers/report_provider.dart' as report;
+import '../../../presentation/widgets/async_state_view.dart';
+import '../../data/repository/report_repository.dart';
+import '../providers/report_actions.dart';
+import '../providers/report_provider.dart' as report;
 
 class ProgressReportsScreen extends ConsumerWidget {
   const ProgressReportsScreen({super.key});

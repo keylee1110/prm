@@ -8,7 +8,7 @@ import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../student/presentation/screens/github_stats_screen.dart';
 import '../../../student/presentation/screens/my_group_screen.dart';
 import '../../../student/task/presentation/screens/my_tasks_screen.dart';
-import '../../../student/presentation/screens/progress_reports_screen.dart';
+import '../../../student/report/presentation/screens/progress_reports_screen.dart';
 import '../../../student/srs/presentation/screens/srs_documents_screen.dart';
 import '../../../student/dashboard/presentation/screens/student_dashboard_screen.dart';
 import '../../../student/presentation/screens/student_kanban_screen.dart';
