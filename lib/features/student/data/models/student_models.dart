@@ -1,4 +1,6 @@
-typedef JsonMap = Map<String, dynamic>;
+import 'json_map.dart';
+
+export 'json_map.dart';
 
 int _intValue(dynamic value) => switch (value) {
       int number => number,
