@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -37,7 +38,6 @@ void main() {
       'password': 'password123',
     });
     expect(await SecureStorage.instance.getAccessToken(), accessToken);
-    expect(await SecureStorage.instance.getRefreshToken(), isEmpty);
     expect(user.id, '42');
     expect(user.fullName, 'Student User');
     expect(user.role, 'STUDENT');
@@ -49,7 +49,7 @@ void main() {
     });
     late RequestOptions capturedRequest;
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api'));
-    dio.interceptors.add(AuthInterceptor(dio: dio));
+    dio.interceptors.add(AuthInterceptor());
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -67,6 +67,48 @@ void main() {
       capturedRequest.headers['Authorization'],
       'Bearer stored-access-token',
     );
+  });
+
+  test('current user and logout use only the local access token', () async {
+    final accessToken = _jwt({
+      'sub': '7',
+      'email': 'student@example.com',
+      'fullName': 'Local Student',
+      'role': 'STUDENT',
+    });
+    FlutterSecureStorage.setMockInitialValues({'access_token': accessToken});
+    final requests = <RequestOptions>[];
+    final repository = AuthRepository(
+      _successfulDio(requests, responseData: <String, dynamic>{}),
+    );
+
+    final user = await repository.getCurrentUser();
+    await repository.logout();
+
+    expect(user.id, '7');
+    expect(user.fullName, 'Local Student');
+    expect(requests, isEmpty);
+    expect(await SecureStorage.instance.getAccessToken(), isNull);
+  });
+
+  test('401 on an authenticated request clears the local session', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      'access_token': 'expired-access-token',
+    });
+    var forcedLogout = false;
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api'));
+    dio.interceptors.add(
+      AuthInterceptor(onForceLogout: () => forcedLogout = true),
+    );
+    dio.httpClientAdapter = _UnauthorizedAdapter();
+
+    await expectLater(
+      dio.get<void>('/students/profile'),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(forcedLogout, isTrue);
+    expect(await SecureStorage.instance.getAccessToken(), isNull);
   });
 }
 
@@ -97,4 +139,24 @@ String _jwt(Map<String, dynamic> claims) {
       base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
 
   return '${encode({'alg': 'none', 'typ': 'JWT'})}.${encode(claims)}.';
+}
+
+class _UnauthorizedAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      '{"message":"Unauthorized"}',
+      401,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
