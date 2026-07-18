@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/data/models/user_model.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import 'admin_home_screen.dart';
 import 'lecturer_home_screen.dart';
 import 'student_home_screen.dart';
 
@@ -15,6 +16,7 @@ class RoleHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => switch (user.normalizedRole) {
         'STUDENT' => const StudentHomeScreen(),
         'LECTURER' => LecturerHomeScreen(user: user),
+        'ADMIN' => AdminHomeScreen(user: user),
         _ => UnsupportedRoleScreen(role: user.normalizedRole),
       };
 }
