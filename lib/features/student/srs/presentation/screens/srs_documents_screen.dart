@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
+import '../../../group/data/models/group_models.dart';
 import '../../../group/presentation/providers/group_provider.dart';
 import '../../../presentation/widgets/async_state_view.dart';
 import '../../../requirement/data/repository/requirement_repository.dart';
