@@ -11,7 +11,7 @@ import '../../../student/task/presentation/screens/my_tasks_screen.dart';
 import '../../../student/report/presentation/screens/progress_reports_screen.dart';
 import '../../../student/srs/presentation/screens/srs_documents_screen.dart';
 import '../../../student/dashboard/presentation/screens/student_dashboard_screen.dart';
-import '../../../student/presentation/screens/student_kanban_screen.dart';
+import '../../../student/kanban/presentation/screens/student_kanban_screen.dart';
 import '../../../student/profile/presentation/screens/student_profile_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../task/presentation/providers/task_actions.dart';
-import '../../task/presentation/providers/task_provider.dart';
-import '../../data/models/student_models.dart';
+import '../../../task/presentation/providers/task_actions.dart';
+import '../../../task/presentation/providers/task_provider.dart';
+import '../../../data/models/student_models.dart';
 
-import '../../group/presentation/providers/group_provider.dart';
-import '../widgets/async_state_view.dart';
-import '../../requirement/presentation/providers/requirement_actions.dart';
-import '../../requirement/presentation/providers/requirement_provider.dart';
-import '../../integration/data/repository/integration_repository.dart';
-import '../../integration/presentation/providers/integration_actions.dart';
-import '../../integration/presentation/providers/integration_provider.dart';
+import '../../../group/presentation/providers/group_provider.dart';
+import '../../../presentation/widgets/async_state_view.dart';
+import '../../../requirement/presentation/providers/requirement_actions.dart';
+import '../../../requirement/presentation/providers/requirement_provider.dart';
+import '../../../integration/data/repository/integration_repository.dart';
+import '../../../integration/presentation/providers/integration_actions.dart';
+import '../../../integration/presentation/providers/integration_provider.dart';
 
 class StudentKanbanScreen extends ConsumerWidget {
   const StudentKanbanScreen({super.key});
