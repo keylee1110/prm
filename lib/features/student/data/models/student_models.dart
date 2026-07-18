@@ -2,6 +2,7 @@ import 'json_map.dart';
 
 export '../../dashboard/data/models/dashboard_models.dart';
 export '../../group/data/models/group_models.dart';
+export '../../profile/data/models/student_profile.dart';
 export 'json_map.dart';
 
 int _intValue(dynamic value) => switch (value) {
@@ -13,39 +14,6 @@ int _intValue(dynamic value) => switch (value) {
 
 DateTime? _dateValue(dynamic value) =>
     value == null ? null : DateTime.tryParse(value.toString());
-
-class StudentProfile {
-  const StudentProfile({
-    required this.userId,
-    required this.email,
-    required this.fullName,
-    required this.role,
-    required this.studentCode,
-    required this.githubUsername,
-    required this.jiraAccountId,
-    required this.phone,
-  });
-
-  factory StudentProfile.fromJson(JsonMap json) => StudentProfile(
-        userId: _intValue(json['userId']),
-        email: json['email']?.toString() ?? '',
-        fullName: json['fullName']?.toString() ?? '',
-        role: json['role']?.toString() ?? '',
-        studentCode: json['studentCode']?.toString() ?? '',
-        githubUsername: json['githubUsername']?.toString() ?? '',
-        jiraAccountId: json['jiraAccountId']?.toString() ?? '',
-        phone: json['phone']?.toString() ?? '',
-      );
-
-  final int userId;
-  final String email;
-  final String fullName;
-  final String role;
-  final String studentCode;
-  final String githubUsername;
-  final String jiraAccountId;
-  final String phone;
-}
 
 class StudentTask {
   const StudentTask({

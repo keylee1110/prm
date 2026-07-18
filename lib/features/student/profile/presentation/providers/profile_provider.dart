@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/student_models.dart';
+import '../../data/models/student_profile.dart';
 import '../../data/repository/profile_repository.dart';
 
 final studentProfileProvider = FutureProvider<StudentProfile>((ref) {
