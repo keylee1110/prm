@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
 import '../../../group/presentation/providers/group_provider.dart';
 import '../../../presentation/widgets/async_state_view.dart';
 import '../providers/integration_provider.dart';

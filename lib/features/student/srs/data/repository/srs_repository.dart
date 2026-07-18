@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/network/api_exception.dart';
 import '../../../../../core/network/dio_client.dart';
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
 
 final srsRepositoryProvider = Provider<SrsRepository>((ref) {
   return SrsRepository(ref.read(dioProvider));

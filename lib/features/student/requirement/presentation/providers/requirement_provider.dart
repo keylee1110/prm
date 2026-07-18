@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
 import '../../data/repository/requirement_repository.dart';
 
 final groupRequirementsProvider =
