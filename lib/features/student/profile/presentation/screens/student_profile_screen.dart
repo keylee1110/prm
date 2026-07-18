@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/student_models.dart';
-import '../../profile/presentation/providers/profile_actions.dart';
-import '../../profile/presentation/providers/profile_provider.dart';
-import '../widgets/async_state_view.dart';
+import '../../../data/models/student_models.dart';
+import '../../../presentation/widgets/async_state_view.dart';
+import '../providers/profile_actions.dart';
+import '../providers/profile_provider.dart';
 
 class StudentProfileScreen extends ConsumerWidget {
   const StudentProfileScreen({super.key});
