@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../task/presentation/providers/task_actions.dart';
 import '../../../task/presentation/providers/task_provider.dart';
 import '../../../data/models/json_map.dart';
-import '../../../data/models/student_models.dart' show StudentTask;
 import '../../../group/data/models/group_models.dart';
+import '../../../task/data/models/student_task.dart';
 
 import '../../../group/presentation/providers/group_provider.dart';
 import '../../../presentation/widgets/async_state_view.dart';

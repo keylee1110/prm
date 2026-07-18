@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/student_models.dart';
+import '../../data/models/student_task.dart';
 import '../../data/repository/task_repository.dart';
 
 final myTasksProvider = FutureProvider<List<StudentTask>>((ref) {

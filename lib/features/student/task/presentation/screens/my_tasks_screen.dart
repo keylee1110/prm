@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import '../../../data/models/student_models.dart';
+import '../../data/models/student_task.dart';
 import '../../../integration/data/repository/integration_repository.dart';
 import '../../../presentation/widgets/async_state_view.dart';
 import '../providers/task_actions.dart';

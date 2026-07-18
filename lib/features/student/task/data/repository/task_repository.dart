@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/network/api_exception.dart';
 import '../../../../../core/network/dio_client.dart';
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
+import '../models/student_task.dart';
 
 final taskRepositoryProvider = Provider<TaskRepository>((ref) {
   return TaskRepository(ref.read(dioProvider));

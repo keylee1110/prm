@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../dashboard/presentation/providers/dashboard_provider.dart'
     as dashboard;
-import '../../../data/models/student_models.dart';
+import '../../../data/models/json_map.dart';
 import '../../data/repository/task_repository.dart';
 import 'task_provider.dart' as task;
 
