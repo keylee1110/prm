@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:jgms_mobile/features/student/data/models/student_models.dart';
-import 'package:jgms_mobile/features/student/integration/data/repository/integration_repository.dart';
+import '../../../data/models/student_models.dart';
+import '../../data/repository/integration_repository.dart';
 
 final groupIssuesProvider =
     FutureProvider.family<List<JsonMap>, String>((ref, groupCode) {

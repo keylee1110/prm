@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:jgms_mobile/features/student/data/models/student_models.dart';
-import 'package:jgms_mobile/features/student/integration/presentation/providers/integration_provider.dart';
-import 'package:jgms_mobile/features/student/group/presentation/providers/group_provider.dart';
-import 'package:jgms_mobile/features/student/presentation/widgets/async_state_view.dart';
+import '../../../data/models/student_models.dart';
+import '../../../group/presentation/providers/group_provider.dart';
+import '../../../presentation/widgets/async_state_view.dart';
+import '../providers/integration_provider.dart';
 
 class GithubStatsScreen extends ConsumerStatefulWidget {
   const GithubStatsScreen({super.key});
