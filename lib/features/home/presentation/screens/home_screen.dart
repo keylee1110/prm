@@ -5,7 +5,7 @@ import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
-import '../../../student/presentation/screens/github_stats_screen.dart';
+import '../../../student/integration/presentation/screens/github_stats_screen.dart';
 import '../../../student/group/presentation/screens/my_group_screen.dart';
 import '../../../student/task/presentation/screens/my_tasks_screen.dart';
 import '../../../student/report/presentation/screens/progress_reports_screen.dart';
