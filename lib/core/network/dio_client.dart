@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +8,11 @@ import 'auth_interceptor.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   const configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
-  final developmentBaseUrl = Platform.isAndroid
-      ? 'http://10.0.2.2:5284/api'
-      : 'http://localhost:5284/api';
+  final developmentBaseUrl = (kIsWeb)
+      ? 'http://localhost:5284/api'
+      : (Platform.isAndroid
+          ? 'http://10.0.2.2:5284/api'
+          : 'http://localhost:5284/api');
   final dio = Dio(
     BaseOptions(
       baseUrl: configuredBaseUrl.isEmpty

@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../chat/presentation/screens/chat_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../student/integration/presentation/screens/github_stats_screen.dart';
 import '../../../student/group/presentation/screens/my_group_screen.dart';
@@ -213,6 +214,15 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
       appBar: AppBar(
         title: Text(_destinations[_selectedIndex].label),
         actions: [
+          IconButton(
+            tooltip: 'Trợ lý JGMS',
+            icon: const Icon(Icons.chat_bubble_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const ChatScreen()),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Cài đặt',
             icon: const Icon(Icons.settings),

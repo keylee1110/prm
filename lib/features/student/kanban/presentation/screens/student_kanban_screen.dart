@@ -61,97 +61,478 @@ class StudentKanbanScreen extends ConsumerWidget {
   }
 }
 
-class _IssuesTab extends ConsumerWidget {
+class _IssuesTab extends ConsumerStatefulWidget {
   const _IssuesTab({required this.group});
 
   final StudentGroup group;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_IssuesTab> createState() => _IssuesTabState();
+}
+
+class _IssuesTabState extends ConsumerState<_IssuesTab> {
+  final _searchController = TextEditingController();
+  String _status = 'ALL';
+  bool _syncing = false;
+
+  StudentGroup get group => widget.group;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final issues = ref.watch(groupIssuesProvider(group.groupCode));
+    final syncStatus = ref.watch(issueSyncStatusProvider(group.groupCode));
     final isRunning = ref.watch(integrationActionsProvider).isLoading;
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton.icon(
-              onPressed: isRunning
-                  ? null
-                  : () => ref
-                      .read(integrationActionsProvider.notifier)
-                      .syncIssues(group.groupCode),
-              icon: const Icon(Icons.sync),
-              label: const Text('Đồng bộ Jira'),
-            ),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: Column(
+            children: [
+              _SyncStatusCard(
+                value: syncStatus,
+                isLeader: group.isLeader,
+                isSyncing: _syncing || isRunning,
+                onSync: _syncIssues,
+                onRetry: () =>
+                    ref.invalidate(issueSyncStatusProvider(group.groupCode)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Tìm issue',
+                  hintText: 'Issue key, tiêu đề hoặc người phụ trách',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Xóa từ khóa',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.clear),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Trạng thái',
+                  prefixIcon: Icon(Icons.filter_list),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả')),
+                  DropdownMenuItem(value: 'TO DO', child: Text('To Do')),
+                  DropdownMenuItem(
+                    value: 'IN PROGRESS',
+                    child: Text('In Progress'),
+                  ),
+                  DropdownMenuItem(value: 'DONE', child: Text('Done')),
+                ],
+                onChanged: (value) => setState(() => _status = value ?? 'ALL'),
+              ),
+            ],
           ),
         ),
         Expanded(
           child: _JsonList(
-            value: issues,
-            emptyMessage: 'Chưa có issue từ Jira.',
+            value: issues.whenData(_filterIssues),
+            emptyMessage: _searchController.text.isEmpty && _status == 'ALL'
+                ? 'Chưa có issue từ Jira.'
+                : 'Không có issue phù hợp với bộ lọc.',
             title: (item) => _text(item, 'issueKey', fallbackKey: 'key'),
             subtitle: (item) => _text(item, 'summary', fallbackKey: 'title'),
             tags: (item) => [
-              _text(item, 'status'),
+              _text(item, 'issueType'),
+              _normalizedIssueStatus(_text(item, 'status')),
               _text(item, 'priority'),
             ],
-            onTap: (item) => _showIssue(context, ref, item),
+            onTap: (item) => _showIssue(context, item),
             onRetry: () => ref.invalidate(groupIssuesProvider(group.groupCode)),
-            onRefresh: () =>
-                ref.refresh(groupIssuesProvider(group.groupCode).future),
+            onRefresh: () {
+              ref.invalidate(issueSyncStatusProvider(group.groupCode));
+              return ref.refresh(groupIssuesProvider(group.groupCode).future);
+            },
           ),
         ),
       ],
     );
   }
 
-  Future<void> _showIssue(
-    BuildContext context,
-    WidgetRef ref,
-    JsonMap item,
-  ) async {
+  List<JsonMap> _filterIssues(List<JsonMap> items) {
+    final query = _searchController.text.trim().toLowerCase();
+    return items.where((item) {
+      final status = _normalizedIssueStatus(_text(item, 'status'));
+      final matchesStatus = _status == 'ALL' || status == _status;
+      final matchesQuery = query.isEmpty ||
+          [
+            _text(item, 'issueKey', fallbackKey: 'key'),
+            _text(item, 'summary', fallbackKey: 'title'),
+            _text(item, 'assigneeName'),
+          ].any((value) => value.toLowerCase().contains(query));
+      return matchesStatus && matchesQuery;
+    }).toList(growable: false);
+  }
+
+  Future<void> _syncIssues() async {
+    setState(() => _syncing = true);
+    try {
+      final success = await ref
+          .read(integrationActionsProvider.notifier)
+          .syncIssues(group.groupCode);
+      if (!success) {
+        final error = ref.read(integrationActionsProvider).error;
+        if (mounted) _showSnack(error?.toString() ?? 'Không thể đồng bộ Jira.');
+        return;
+      }
+
+      _SyncSummary? latest;
+      for (var attempt = 0; attempt < 8; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        if (!mounted) return;
+        try {
+          latest = _SyncSummary.fromJson(
+            await ref
+                .read(integrationRepositoryProvider)
+                .getIssueSyncStatus(group.groupCode),
+          );
+          if (!latest.isSyncing) break;
+        } catch (_) {
+          break;
+        }
+      }
+      ref.invalidate(groupIssuesProvider(group.groupCode));
+      ref.invalidate(issueSyncStatusProvider(group.groupCode));
+      if (!mounted) return;
+      if (latest?.failed == true) {
+        _showSnack(
+          latest!.message.isEmpty ? 'Đồng bộ Jira thất bại.' : latest.message,
+        );
+      } else {
+        _showSnack('Đã cập nhật dữ liệu Jira.');
+      }
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _showIssue(BuildContext context, JsonMap item) async {
     final issueKey = _text(item, 'issueKey', fallbackKey: 'key');
     if (issueKey.isEmpty) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
     try {
       final detail =
           await ref.read(integrationRepositoryProvider).getIssue(issueKey);
       if (!context.mounted) return;
+      Navigator.pop(context);
       await showModalBottomSheet<void>(
         context: context,
+        isScrollControlled: true,
         showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(issueKey, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(_text(detail, 'summary')),
-                const SizedBox(height: 12),
-                Text(
-                  _text(detail, 'description').isEmpty
-                      ? 'Không có mô tả.'
-                      : _text(detail, 'description'),
-                ),
-              ],
-            ),
-          ),
-        ),
+        builder: (_) => _IssueDetailsSheet(issue: detail),
       );
     } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
-      }
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 }
+
+class _SyncStatusCard extends StatelessWidget {
+  const _SyncStatusCard({
+    required this.value,
+    required this.isLeader,
+    required this.isSyncing,
+    required this.onSync,
+    required this.onRetry,
+  });
+
+  final AsyncValue<JsonMap> value;
+  final bool isLeader;
+  final bool isSyncing;
+  final VoidCallback onSync;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: value.when(
+          loading: () => const Row(
+            children: [
+              SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              SizedBox(width: 12),
+              Text('Đang kiểm tra trạng thái Jira...'),
+            ],
+          ),
+          error: (_, __) => Row(
+            children: [
+              const Expanded(child: Text('Chưa đọc được trạng thái Jira.')),
+              TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+            ],
+          ),
+          data: (data) {
+            final summary = _SyncSummary.fromJson(data);
+            return Row(
+              children: [
+                Icon(
+                  summary.failed
+                      ? Icons.error_outline
+                      : summary.isSyncing
+                          ? Icons.sync
+                          : Icons.cloud_done_outlined,
+                  color: summary.failed
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Jira: ${summary.label}',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      if (summary.lastSynced != null)
+                        Text(
+                          'Cập nhật: ${_formatDateTime(summary.lastSynced)}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                if (isLeader)
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: isSyncing || summary.isSyncing ? null : onSync,
+                      icon: isSyncing || summary.isSyncing
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync),
+                      label: const Text('Đồng bộ'),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _IssueDetailsSheet extends StatelessWidget {
+  const _IssueDetailsSheet({required this.issue});
+
+  final JsonMap issue;
+
+  @override
+  Widget build(BuildContext context) {
+    final key = _text(issue, 'issueKey', fallbackKey: 'key');
+    final status = _normalizedIssueStatus(_text(issue, 'status'));
+    return SafeArea(
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .82,
+        minChildSize: .5,
+        maxChildSize: .95,
+        builder: (context, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Text(key, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Text(
+              _valueOrDash(_text(issue, 'summary')),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(label: Text(_valueOrDash(_text(issue, 'issueType')))),
+                Chip(label: Text(_valueOrDash(_text(issue, 'priority')))),
+                Chip(label: Text(_valueOrDash(status))),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _DetailSection(
+              title: 'Thông tin',
+              values: {
+                'Người phụ trách': _text(issue, 'assigneeName'),
+                'Sprint': _text(issue, 'sprintName'),
+                'Trạng thái sprint': _text(issue, 'sprintState'),
+                'Ngày tạo': _formatDateTime(
+                  issue['createdDate'] ?? issue['createdAt'],
+                ),
+                'Ngày cập nhật': _formatDateTime(
+                  issue['updatedDate'] ?? issue['updatedAt'],
+                ),
+                'Lần đồng bộ cuối': _formatDateTime(issue['lastSynced']),
+              },
+            ),
+            const SizedBox(height: 16),
+            Text('Mô tả', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SelectableText(
+              _text(issue, 'description').isEmpty
+                  ? 'Không có mô tả.'
+                  : _text(issue, 'description'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({required this.title, required this.values});
+
+  final String title;
+  final Map<String, String> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: values.entries
+                .map(
+                  (entry) => ListTile(
+                    dense: true,
+                    title: Text(entry.key),
+                    subtitle: Text(_valueOrDash(entry.value)),
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SyncSummary {
+  const _SyncSummary({
+    required this.label,
+    required this.isSyncing,
+    required this.failed,
+    required this.message,
+    this.lastSynced,
+  });
+
+  factory _SyncSummary.fromJson(JsonMap data) {
+    final raw = (data['status'] ??
+            data['syncStatus'] ??
+            data['state'] ??
+            data['jobStatus'] ??
+            '')
+        .toString()
+        .trim();
+    final normalized = raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '_');
+    final booleanSyncing = [
+      data['isSyncing'],
+      data['syncing'],
+      data['inProgress'],
+      data['isRunning'],
+    ].whereType<bool>().firstOrNull;
+    const active = {
+      'RUNNING',
+      'IN_PROGRESS',
+      'PROCESSING',
+      'PENDING',
+      'SYNCING',
+    };
+    final failed = data['success'] == false ||
+        normalized == 'FAILED' ||
+        normalized == 'ERROR';
+    final isSyncing = booleanSyncing ?? active.contains(normalized);
+    return _SyncSummary(
+      label: raw.isEmpty
+          ? failed
+              ? 'FAILED'
+              : isSyncing
+                  ? 'SYNCING'
+                  : 'READY'
+          : raw,
+      isSyncing: isSyncing,
+      failed: failed,
+      message: (data['message'] ?? data['detail'] ?? data['description'] ?? '')
+          .toString(),
+      lastSynced: data['lastSynced'] ??
+          data['lastSyncAt'] ??
+          data['syncedAt'] ??
+          data['updatedAt'],
+    );
+  }
+
+  final String label;
+  final bool isSyncing;
+  final bool failed;
+  final String message;
+  final dynamic lastSynced;
+}
+
+String _normalizedIssueStatus(String status) {
+  final value = status.trim().toLowerCase().replaceAll(RegExp(r'[_-]'), ' ');
+  return switch (value) {
+    'done' => 'DONE',
+    'to do' || 'todo' => 'TO DO',
+    'in progress' || 'inprogress' => 'IN PROGRESS',
+    _ => status,
+  };
+}
+
+String _formatDateTime(dynamic value) {
+  if (value == null || value.toString().isEmpty) return '-';
+  final date = DateTime.tryParse(value.toString())?.toLocal();
+  if (date == null) return value.toString();
+  return '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/${date.year} '
+      '${date.hour.toString().padLeft(2, '0')}:'
+      '${date.minute.toString().padLeft(2, '0')}';
+}
+
+String _valueOrDash(String value) => value.trim().isEmpty ? '-' : value;
 
 class _RequirementsTab extends ConsumerWidget {
   const _RequirementsTab({required this.group});
@@ -193,8 +574,9 @@ class _RequirementsTab extends ConsumerWidget {
               ],
               onRetry: () =>
                   ref.invalidate(groupRequirementsProvider(group.groupCode)),
-              onRefresh: () => ref
-                  .refresh(groupRequirementsProvider(group.groupCode).future),
+              onRefresh: () => ref.refresh(
+                groupRequirementsProvider(group.groupCode).future,
+              ),
               trailing: group.isLeader
                   ? (item) => PopupMenuButton<String>(
                         onSelected: (action) {
@@ -206,9 +588,7 @@ class _RequirementsTab extends ConsumerWidget {
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(
-                            value: 'edit',
-                            child: Text('Chỉnh sửa'),
-                          ),
+                              value: 'edit', child: Text('Chỉnh sửa')),
                           PopupMenuItem(value: 'delete', child: Text('Xóa')),
                         ],
                       )
@@ -233,11 +613,13 @@ class _RequirementsTab extends ConsumerWidget {
     StudentGroup group,
     JsonMap? existing,
   ) async {
-    final code =
-        TextEditingController(text: _text(existing, 'requirementCode'));
+    final code = TextEditingController(
+      text: _text(existing, 'requirementCode'),
+    );
     final title = TextEditingController(text: _text(existing, 'title'));
-    final description =
-        TextEditingController(text: _text(existing, 'description'));
+    final description = TextEditingController(
+      text: _text(existing, 'description'),
+    );
     final key = GlobalKey<FormState>();
     await showModalBottomSheet<void>(
       context: context,
@@ -297,15 +679,17 @@ class _RequirementsTab extends ConsumerWidget {
                                 ? 'MEDIUM'
                                 : _text(existing, 'priority'),
                           },
-                          requirementId:
-                              _nullableInt(existing?['requirementId']),
+                          requirementId: _nullableInt(
+                            existing?['requirementId'],
+                          ),
                         );
                     if (success && sheetContext.mounted) {
                       Navigator.pop(sheetContext);
                     }
                   },
-                  child:
-                      Text(existing == null ? 'Tạo yêu cầu' : 'Lưu thay đổi'),
+                  child: Text(
+                    existing == null ? 'Tạo yêu cầu' : 'Lưu thay đổi',
+                  ),
                 ),
               ),
             ],
@@ -382,8 +766,10 @@ class _GroupTasksTab extends ConsumerWidget {
                                 );
                                 return;
                               }
-                              final confirmed =
-                                  await _confirmDelete(context, task.title);
+                              final confirmed = await _confirmDelete(
+                                context,
+                                task.title,
+                              );
                               if (confirmed) {
                                 await ref
                                     .read(taskActionsProvider.notifier)
@@ -459,10 +845,7 @@ class _GroupTasksTab extends ConsumerWidget {
     }
   }
 
-  Future<void> _importAssignedTasks(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _importAssignedTasks(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -508,8 +891,9 @@ class _GroupTasksTab extends ConsumerWidget {
     StudentTask? existing,
   }) async {
     final title = TextEditingController(text: existing?.title ?? '');
-    final description =
-        TextEditingController(text: existing?.description ?? '');
+    final description = TextEditingController(
+      text: existing?.description ?? '',
+    );
     final key = GlobalKey<FormState>();
     await showModalBottomSheet<void>(
       context: context,
@@ -669,7 +1053,9 @@ class _JsonList extends StatelessWidget {
       data: (items) {
         if (items.isEmpty) {
           return EmptyStateView(
-              title: 'Chưa có dữ liệu', message: emptyMessage);
+            title: 'Chưa có dữ liệu',
+            message: emptyMessage,
+          );
         }
         return RefreshIndicator(
           onRefresh: onRefresh,
@@ -693,17 +1079,21 @@ class _JsonList extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(title(item),
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium),
+                              child: Text(
+                                title(item),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                             ),
                             if (trailing != null) trailing!(item),
                           ],
                         ),
                         if (subtitle(item).isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          Text(subtitle(item),
-                              maxLines: 3, overflow: TextOverflow.ellipsis),
+                          Text(
+                            subtitle(item),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                         if (visibleTags.isNotEmpty) ...[
                           const SizedBox(height: 8),
@@ -751,11 +1141,13 @@ Future<bool> _confirmDelete(BuildContext context, String title) async {
           content: Text('Bạn có chắc muốn xóa "$title"?'),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Hủy')),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Hủy'),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Xóa')),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Xóa'),
+            ),
           ],
         ),
       ) ??
