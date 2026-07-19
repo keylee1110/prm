@@ -4,6 +4,8 @@ class UserModel {
   final String fullName;
   final String? role;
 
+  String get normalizedRole => role?.trim().toUpperCase() ?? '';
+
   UserModel({
     required this.id,
     required this.email,

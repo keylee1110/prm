@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/screens/change_password_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -156,6 +157,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   elevation: 1,
                   child: Column(
                     children: [
+                      ListTile(
+                        leading: const Icon(Icons.lock_reset),
+                        title: const Text('Đổi mật khẩu'),
+                        subtitle: const Text(
+                          'Cập nhật mật khẩu đăng nhập của tài khoản',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ChangePasswordScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1),
                       SwitchListTile(
                         title: const Text('Đăng nhập bằng Sinh trắc học'),
                         subtitle: Text(_isBiometricSupported

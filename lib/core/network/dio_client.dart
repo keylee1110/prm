@@ -27,7 +27,7 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  dio.interceptors.add(AuthInterceptor(dio: dio));
+  dio.interceptors.add(AuthInterceptor());
 
   return dio;
 });

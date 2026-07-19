@@ -29,14 +29,13 @@ class AuthRepository {
     );
 
     final data = response.data as Map<String, dynamic>;
-    final accessToken = data['accessToken'] as String;
-    final refreshToken = data['refreshToken']?.toString() ?? '';
+    final accessToken = data['accessToken']?.toString();
+    if (accessToken == null || accessToken.isEmpty) {
+      throw const FormatException(
+          'Login response does not contain accessToken.');
+    }
 
-    // Save tokens securely
-    await SecureStorage.instance.saveTokens(
-      accessToken: accessToken,
-      refreshToken: refreshToken,
-    );
+    await SecureStorage.instance.saveAccessToken(accessToken);
 
     final userJson = data['user'];
     if (userJson is Map<String, dynamic>) {
@@ -46,28 +45,29 @@ class AuthRepository {
     return _userFromAccessToken(accessToken);
   }
 
-  // Logout from server and clear local secure tokens
   Future<void> logout() async {
-    try {
-      await _dio.post('/auth/logout');
-    } catch (_) {
-      // Fail silently if server is unreachable, we still clear local session
-    } finally {
-      await SecureStorage.instance.clearTokens();
-    }
+    await SecureStorage.instance.clearTokens();
   }
 
-  // Verify and fetch user details with existing access token
   Future<UserModel> getCurrentUser() async {
-    try {
-      final response = await _dio.get('/auth/me');
-      final userJson = response.data as Map<String, dynamic>;
-      return UserModel.fromJson(userJson);
-    } on DioException {
-      final accessToken = await SecureStorage.instance.getAccessToken();
-      if (accessToken == null || accessToken.isEmpty) rethrow;
-      return _userFromAccessToken(accessToken);
+    final accessToken = await SecureStorage.instance.getAccessToken();
+    if (accessToken == null || accessToken.isEmpty) {
+      throw StateError('No access token is stored.');
     }
+    return _userFromAccessToken(accessToken);
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _dio.put<void>(
+      '/auth/change-password',
+      data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
   }
 
   UserModel _userFromAccessToken(String token) {

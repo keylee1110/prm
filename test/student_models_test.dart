@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jgms_mobile/features/auth/data/models/user_model.dart';
-import 'package:jgms_mobile/features/student/data/models/student_models.dart';
+import 'package:jgms_mobile/features/student/dashboard/data/models/dashboard_models.dart';
+import 'package:jgms_mobile/features/student/group/data/models/group_models.dart';
+import 'package:jgms_mobile/features/student/profile/data/models/student_profile.dart';
+import 'package:jgms_mobile/features/student/task/data/models/student_task.dart';
 
 void main() {
   group('Student models', () {
@@ -44,6 +47,38 @@ void main() {
       expect(group.groupCode, 'SE-01');
       expect(group.projectId, isNull);
       expect(group.members.single.isLeader, isTrue);
+    });
+
+    test('parses profile identifiers and nullable account values', () {
+      final profile = StudentProfile.fromJson({
+        'userId': '42',
+        'email': 'student@example.com',
+        'fullName': 'Student',
+        'role': 'STUDENT',
+        'studentCode': 'SE123456',
+        'githubUsername': null,
+        'jiraAccountId': 'jira-user',
+        'phone': '0901234567',
+      });
+
+      expect(profile.userId, 42);
+      expect(profile.githubUsername, isEmpty);
+      expect(profile.jiraAccountId, 'jira-user');
+    });
+
+    test('parses task defaults, identifiers, and dates', () {
+      final task = StudentTask.fromJson({
+        'taskId': '9',
+        'requirementId': 3.0,
+        'title': 'Implement login',
+        'dueDate': '2026-07-20T08:00:00Z',
+      });
+
+      expect(task.taskId, 9);
+      expect(task.requirementId, 3);
+      expect(task.status, 'TODO');
+      expect(task.priority, 'MEDIUM');
+      expect(task.dueDate, isNotNull);
     });
   });
 

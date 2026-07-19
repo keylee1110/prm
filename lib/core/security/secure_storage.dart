@@ -10,30 +10,18 @@ class SecureStorage {
   );
 
   static const String _accessTokenKey = 'access_token';
-  static const String _refreshTokenKey = 'refresh_token';
   static const String _biometricsEnabledKey = 'biometrics_enabled';
 
-  // Save Token
-  Future<void> saveTokens(
-      {required String accessToken, required String refreshToken}) async {
+  Future<void> saveAccessToken(String accessToken) async {
     await _storage.write(key: _accessTokenKey, value: accessToken);
-    await _storage.write(key: _refreshTokenKey, value: refreshToken);
   }
 
-  // Read Access Token
   Future<String?> getAccessToken() async {
     return await _storage.read(key: _accessTokenKey);
   }
 
-  // Read Refresh Token
-  Future<String?> getRefreshToken() async {
-    return await _storage.read(key: _refreshTokenKey);
-  }
-
-  // Clear Tokens
   Future<void> clearTokens() async {
     await _storage.delete(key: _accessTokenKey);
-    await _storage.delete(key: _refreshTokenKey);
   }
 
   // Set Biometrics Status
