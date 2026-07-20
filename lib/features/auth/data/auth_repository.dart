@@ -70,6 +70,46 @@ class AuthRepository {
     );
   }
 
+  Future<void> registerStudent({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+    String? studentCode,
+    String? githubUsername,
+    String? jiraAccountId,
+  }) async {
+    await _dio.post<void>(
+      '/auth/register',
+      data: {
+        'email': email,
+        'password': password,
+        'fullName': fullName,
+        'phone': phone,
+        'studentCode': _nullableText(studentCode),
+        'githubUsername': _nullableText(githubUsername),
+        'jiraAccountId': _nullableText(jiraAccountId),
+      },
+    );
+  }
+
+  Future<void> registerLecturer({
+    required String email,
+    required String password,
+    required String fullName,
+    required String phone,
+  }) async {
+    await _dio.post<void>(
+      '/auth/register/lecturer',
+      data: {
+        'email': email,
+        'password': password,
+        'fullName': fullName,
+        'phone': phone,
+      },
+    );
+  }
+
   UserModel _userFromAccessToken(String token) {
     final parts = token.split('.');
     if (parts.length != 3) {
@@ -94,5 +134,10 @@ class AuthRepository {
           '',
       'role': claims[roleClaim] ?? claims['role'],
     });
+  }
+
+  static String? _nullableText(String? value) {
+    final text = value?.trim();
+    return text == null || text.isEmpty ? null : text;
   }
 }
