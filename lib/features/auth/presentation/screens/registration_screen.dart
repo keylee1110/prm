@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/registration_actions.dart';
+import '../../../../core/validation/form_validators.dart';
 
 enum RegistrationRole { student, lecturer }
 
@@ -48,7 +49,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             email: _emailController.text.trim(),
             password: _passwordController.text,
             fullName: _fullNameController.text.trim(),
-            phone: _phoneController.text.trim(),
+            phone: FormValidators.normalizePhone(_phoneController.text),
             studentCode: _studentCodeController.text,
             githubUsername: _githubController.text,
             jiraAccountId: _jiraController.text,
@@ -57,7 +58,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
             email: _emailController.text.trim(),
             password: _passwordController.text,
             fullName: _fullNameController.text.trim(),
-            phone: _phoneController.text.trim(),
+            phone: FormValidators.normalizePhone(_phoneController.text),
           );
     if (!mounted) return;
     if (success) {
@@ -151,7 +152,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                   labelText: 'Số điện thoại',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
-                validator: _required,
+                validator: FormValidators.vietnamPhone,
               ),
               if (isStudent) ...[
                 const SizedBox(height: 14),
@@ -262,9 +263,7 @@ String? _required(String? value) =>
 String? _emailValidator(String? value) {
   final requiredError = _required(value);
   if (requiredError != null) return requiredError;
-  return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value!.trim())
-      ? null
-      : 'Email không đúng định dạng';
+  return FormValidators.email(value);
 }
 
 String? _passwordValidator(String? value) {

@@ -83,6 +83,36 @@ void main() {
     expect(find.byKey(const Key('registration_github')), findsNothing);
     expect(find.byKey(const Key('registration_jira')), findsNothing);
   });
+
+  testWidgets('registration shows an inline error for an invalid phone',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            AuthRepository(_recordingDio(<RequestOptions>[])),
+          ),
+        ],
+        child: const MaterialApp(home: RegistrationScreen()),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('registration_phone')),
+      '12345',
+    );
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilledButton, 'Đăng ký'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng ký'));
+    await tester.pump();
+
+    expect(find.text('Số điện thoại không đúng định dạng'), findsOneWidget);
+  });
 }
 
 Dio _recordingDio(List<RequestOptions> requests) {

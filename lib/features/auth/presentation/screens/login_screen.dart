@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
+import '../../../../core/validation/form_validators.dart';
 import '../providers/auth_provider.dart';
 import 'registration_screen.dart';
 
@@ -140,6 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   // Email Field
                   TextFormField(
+                    key: const Key('login_email'),
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
@@ -151,21 +153,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       filled: true,
                       fillColor: Colors.white,
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập Email';
-                      }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                          .hasMatch(value)) {
-                        return 'Email không đúng định dạng';
-                      }
-                      return null;
-                    },
+                    validator: FormValidators.email,
                   ),
                   const SizedBox(height: 18),
 
                   // Password Field
                   TextFormField(
+                    key: const Key('login_password'),
                     controller: _passwordController,
                     obscureText: _isObscure,
                     decoration: InputDecoration(
@@ -201,6 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   // Login Button
                   ElevatedButton(
+                    key: const Key('login_submit'),
                     onPressed: isLoading ? null : _submitLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.indigo,
