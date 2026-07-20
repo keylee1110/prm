@@ -49,6 +49,23 @@ class RequirementRepository {
         ),
       );
 
+  Future<List<JsonMap>> reorderRequirements(
+    String groupCode,
+    List<JsonMap> items,
+  ) async {
+    try {
+      final response = await _dio.put<List<dynamic>>(
+        '/students/groups/$groupCode/requirements/reorder',
+        data: {'items': items},
+      );
+      return (response.data ?? const [])
+          .whereType<JsonMap>()
+          .toList(growable: false);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<List<JsonMap>> _getList(String path) async {
     try {
       final response = await _dio.get<List<dynamic>>(path);

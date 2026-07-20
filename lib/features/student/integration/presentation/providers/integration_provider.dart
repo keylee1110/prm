@@ -13,6 +13,17 @@ final issueSyncStatusProvider =
   return ref.read(integrationRepositoryProvider).getIssueSyncStatus(groupCode);
 });
 
+final personalCommitsProvider = FutureProvider<List<JsonMap>>((ref) {
+  return ref.read(integrationRepositoryProvider).getPersonalCommits();
+});
+
+final personalCommitsByProjectProvider =
+    FutureProvider.family<List<JsonMap>, int>((ref, projectId) {
+  return ref
+      .read(integrationRepositoryProvider)
+      .getPersonalCommits(projectId: projectId);
+});
+
 class CommitStatisticsQuery {
   const CommitStatisticsQuery(this.groupCode, {this.startDate, this.endDate});
 

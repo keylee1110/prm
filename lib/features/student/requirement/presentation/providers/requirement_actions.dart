@@ -39,6 +39,15 @@ class RequirementActions extends StateNotifier<AsyncValue<void>> {
         groupCode,
       );
 
+  Future<bool> reorderRequirements(
+    String groupCode,
+    List<JsonMap> items,
+  ) =>
+      _run(
+        () => _repository.reorderRequirements(groupCode, items),
+        groupCode,
+      );
+
   Future<bool> _run(
     Future<dynamic> Function() operation,
     String groupCode,

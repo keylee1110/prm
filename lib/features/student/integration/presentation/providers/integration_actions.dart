@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repository/integration_repository.dart';
+import '../../../requirement/presentation/providers/requirement_provider.dart'
+    as requirement;
+import '../../../task/presentation/providers/task_provider.dart' as task;
 import 'integration_provider.dart' as integration;
 
 final integrationActionsProvider =
@@ -22,6 +25,22 @@ class IntegrationActions extends StateNotifier<AsyncValue<void>> {
       await _repository.syncGroupIssues(groupCode);
       _ref.invalidate(integration.groupIssuesProvider(groupCode));
       _ref.invalidate(integration.issueSyncStatusProvider(groupCode));
+      state = const AsyncData(null);
+      return true;
+    } catch (error, stackTrace) {
+      state = AsyncError(error, stackTrace);
+      return false;
+    }
+  }
+
+  Future<bool> syncGroupToJira(String groupCode) async {
+    state = const AsyncLoading();
+    try {
+      await _repository.syncGroupToJira(groupCode);
+      _ref.invalidate(integration.groupIssuesProvider(groupCode));
+      _ref.invalidate(integration.issueSyncStatusProvider(groupCode));
+      _ref.invalidate(task.groupTasksProvider(groupCode));
+      _ref.invalidate(requirement.groupRequirementsProvider(groupCode));
       state = const AsyncData(null);
       return true;
     } catch (error, stackTrace) {
