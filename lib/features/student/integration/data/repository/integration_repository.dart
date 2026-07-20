@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/network/api_exception.dart';
 import '../../../../../core/network/dio_client.dart';
 import '../../../data/models/json_map.dart';
+import '../../../../jira/data/models/jira_oauth_models.dart';
 
 final integrationRepositoryProvider = Provider<IntegrationRepository>((ref) {
   return IntegrationRepository(ref.read(dioProvider));
@@ -48,6 +49,32 @@ class IntegrationRepository {
   Future<void> syncGroupIssues(String groupCode) =>
       _request(() => _dio.post<void>('/jira/groups/$groupCode/sync'));
 
+  Future<List<JsonMap>> getPersonalCommits({int? projectId}) => _getList(
+        '/students/commits',
+        queryParameters: {
+          if (projectId != null) 'projectId': projectId,
+        },
+      );
+
+  Future<JsonMap> syncGroupToJira(String groupCode) =>
+      _postMap('/students/groups/$groupCode/sync-to-jira');
+
+  Future<JsonMap> configureGroupJiraIntegration(
+    String groupCode,
+    JiraOAuthTokens tokens,
+    String projectKey,
+  ) async {
+    try {
+      final response = await _dio.post<JsonMap>(
+        '/jira/groups/${Uri.encodeComponent(groupCode)}/integration',
+        data: tokens.toIntegrationJson(projectKey),
+      );
+      return _map(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<JsonMap> getGroupCommitStatistics(
     String groupCode, {
     DateTime? startDate,
@@ -61,12 +88,27 @@ class IntegrationRepository {
         },
       );
 
-  Future<List<JsonMap>> _getList(String path) async {
+  Future<List<JsonMap>> _getList(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      final response = await _dio.get<List<dynamic>>(path);
+      final response = await _dio.get<List<dynamic>>(
+        path,
+        queryParameters: queryParameters,
+      );
       return (response.data ?? const [])
           .whereType<JsonMap>()
           .toList(growable: false);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  Future<JsonMap> _postMap(String path) async {
+    try {
+      final response = await _dio.post<JsonMap>(path);
+      return _map(response.data);
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }

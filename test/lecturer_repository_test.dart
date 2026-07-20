@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jgms_mobile/features/lecturer/data/repository/lecturer_repository.dart';
 
 void main() {
-  test('lecturer repository covers the nine web API operations', () async {
+  test('lecturer repository covers the nine read API operations', () async {
     final requests = <RequestOptions>[];
     final repository = LecturerRepository(_lecturerDio(requests));
 
@@ -41,6 +41,45 @@ void main() {
     expect(exportRequest.method, 'GET');
     expect(exportRequest.queryParameters, {'format': 'pdf'});
     expect(exportRequest.responseType, ResponseType.bytes);
+  });
+
+  test('lecturer repository preserves group mutation contracts', () async {
+    final requests = <RequestOptions>[];
+    final repository = LecturerRepository(_lecturerDio(requests));
+
+    final group = await repository.updateGroup('SE 1234', {
+      'groupName': 'Updated Group',
+      'leaderId': '9',
+      'status': 'active',
+    });
+    await repository.addGroupMembers(
+      'SE 1234',
+      ['student@example.com', '10'],
+    );
+    await repository.removeGroupMember(
+      'SE 1234',
+      'student+mobile@example.com',
+    );
+
+    expect(group.groupCode, 'SE 1234');
+    expect(requests[0].method, 'PUT');
+    expect(requests[0].path, '/lecturers/groups/SE%201234');
+    expect(requests[0].data, {
+      'groupName': 'Updated Group',
+      'leaderId': '9',
+      'status': 'active',
+    });
+    expect(requests[1].method, 'POST');
+    expect(requests[1].path, '/lecturers/groups/SE%201234/members');
+    expect(requests[1].data, {
+      'studentIdentifiers': ['student@example.com', '10'],
+    });
+    expect(requests[2].method, 'DELETE');
+    expect(
+      requests[2].path,
+      '/lecturers/groups/SE%201234/members/'
+      'student%2Bmobile%40example.com',
+    );
   });
 }
 
@@ -85,7 +124,9 @@ Dio _lecturerDio(List<RequestOptions> requests) {
               },
             ],
           };
-        } else if (options.path == '/lecturers/groups/SE%201234') {
+        } else if (options.path == '/lecturers/groups/SE%201234' &&
+            options.method != 'POST' &&
+            options.method != 'DELETE') {
           data = <String, dynamic>{
             'groupId': 1,
             'groupCode': 'SE 1234',

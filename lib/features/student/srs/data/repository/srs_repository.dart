@@ -17,8 +17,14 @@ class SrsRepository {
   Future<List<JsonMap>> getSrsDocuments(String groupCode) =>
       _getList('/students/groups/$groupCode/srs-documents');
 
+  Future<List<JsonMap>> getMemberSrsDocuments(String groupCode) =>
+      _getList('/students/my-srs-documents/$groupCode');
+
   Future<JsonMap> getSrsDocument(String groupCode, int documentId) =>
       _getMap('/students/groups/$groupCode/srs-documents/$documentId');
+
+  Future<JsonMap> getMemberSrsDocument(int documentId) =>
+      _getMap('/students/srs-documents/$documentId');
 
   Future<void> generateSrsDocument(String groupCode, JsonMap data) => _request(
         () => _dio.post<void>(
@@ -73,6 +79,18 @@ class SrsRepository {
     try {
       final response = await _dio.get<List<int>>(
         '/students/groups/$groupCode/srs-documents/$documentId/download/doc',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data ?? const [];
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  Future<List<int>> downloadMemberSrsDocument(int documentId) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        '/students/srs-documents/$documentId/download',
         options: Options(responseType: ResponseType.bytes),
       );
       return response.data ?? const [];

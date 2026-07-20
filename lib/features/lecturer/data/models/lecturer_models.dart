@@ -56,6 +56,8 @@ class LecturerGroup {
     required this.status,
     required this.memberCount,
     required this.members,
+    this.lecturerId,
+    this.leaderId,
     this.projectId,
   });
 
@@ -68,7 +70,10 @@ class LecturerGroup {
       groupId: _intValue(json['groupId']),
       groupCode: _text(json['groupCode']),
       groupName: _text(json['groupName']),
+      lecturerId:
+          json['lecturerId'] == null ? null : _intValue(json['lecturerId']),
       lecturerName: _text(json['lecturerName']),
+      leaderId: json['leaderId'] == null ? null : _intValue(json['leaderId']),
       leaderName: _text(json['leaderName']),
       projectId:
           json['projectId'] == null ? null : _intValue(json['projectId']),
@@ -84,7 +89,9 @@ class LecturerGroup {
   final int groupId;
   final String groupCode;
   final String groupName;
+  final int? lecturerId;
   final String lecturerName;
+  final int? leaderId;
   final String leaderName;
   final int? projectId;
   final String projectName;

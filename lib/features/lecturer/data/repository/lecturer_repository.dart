@@ -29,9 +29,41 @@ class LecturerRepository {
         LecturerGroup.fromJson,
       );
 
+  Future<LecturerGroup> updateGroup(
+    String groupCode,
+    JsonMap data,
+  ) =>
+      _putMap(
+        '/lecturers/groups/${Uri.encodeComponent(groupCode)}',
+        data,
+        LecturerGroup.fromJson,
+      );
+
   Future<List<LecturerMember>> getGroupMembers(String groupCode) => _getList(
         '/lecturers/groups/${Uri.encodeComponent(groupCode)}/members',
         LecturerMember.fromJson,
+      );
+
+  Future<void> addGroupMembers(
+    String groupCode,
+    List<String> studentIdentifiers,
+  ) =>
+      _request(
+        () => _dio.post<void>(
+          '/lecturers/groups/${Uri.encodeComponent(groupCode)}/members',
+          data: {'studentIdentifiers': studentIdentifiers},
+        ),
+      );
+
+  Future<void> removeGroupMember(
+    String groupCode,
+    String studentIdentifier,
+  ) =>
+      _request(
+        () => _dio.delete<void>(
+          '/lecturers/groups/${Uri.encodeComponent(groupCode)}/members/'
+          '${Uri.encodeComponent(studentIdentifier)}',
+        ),
       );
 
   Future<List<LecturerRequirement>> getGroupRequirements(String groupCode) =>
@@ -85,6 +117,19 @@ class LecturerRepository {
     }
   }
 
+  Future<T> _putMap<T>(
+    String path,
+    JsonMap data,
+    T Function(JsonMap) fromJson,
+  ) async {
+    try {
+      final response = await _dio.put<JsonMap>(path, data: data);
+      return fromJson(_map(response.data));
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<List<T>> _getList<T>(
     String path,
     T Function(JsonMap) fromJson,
@@ -95,6 +140,14 @@ class LecturerRepository {
           .whereType<JsonMap>()
           .map(fromJson)
           .toList(growable: false);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  Future<void> _request(Future<Response<void>> Function() request) async {
+    try {
+      await request();
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }

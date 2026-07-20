@@ -27,6 +27,20 @@ class ReportRepository {
         ),
       );
 
+  Future<String> previewProgressReport(
+    String groupCode,
+    int reportId,
+  ) async {
+    try {
+      final response = await _dio.get<String>(
+        '/students/groups/$groupCode/progress-reports/$reportId/preview',
+      );
+      return response.data ?? '';
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<List<int>> exportProgressReport(
     String groupCode,
     int reportId,

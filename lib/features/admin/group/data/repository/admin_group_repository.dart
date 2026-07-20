@@ -39,4 +39,8 @@ class AdminGroupRepository {
         '/admin/groups/${Uri.encodeComponent(code)}/members/'
             '${Uri.encodeComponent(studentIdentifier)}',
       );
+  Future<void> clearMembers(String code) => _api.request(
+        'DELETE',
+        '/admin/groups/${Uri.encodeComponent(code)}/members',
+      );
 }

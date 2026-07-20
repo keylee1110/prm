@@ -50,6 +50,44 @@ class TaskActions extends StateNotifier<AsyncValue<void>> {
         invalidate: () => _invalidateGroupTasks(groupCode),
       );
 
+  Future<bool> assignGroupTask(
+    String groupCode,
+    int taskId,
+    int memberId,
+  ) =>
+      _run(
+        () => _repository.assignGroupTask(groupCode, taskId, memberId),
+        invalidate: () => _invalidateGroupTasks(groupCode),
+      );
+
+  Future<bool> linkGroupTaskToRequirement(
+    String groupCode,
+    int taskId,
+    int requirementId,
+  ) =>
+      _run(
+        () => _repository.linkGroupTaskToRequirement(
+          groupCode,
+          taskId,
+          requirementId,
+        ),
+        invalidate: () => _invalidateGroupTasks(groupCode),
+      );
+
+  Future<bool> moveGroupTaskToSprint(
+    String groupCode,
+    int taskId,
+    int sprintId,
+  ) =>
+      _run(
+        () => _repository.moveGroupTaskToSprint(
+          groupCode,
+          taskId,
+          sprintId,
+        ),
+        invalidate: () => _invalidateGroupTasks(groupCode),
+      );
+
   Future<bool> deleteGroupTask(String groupCode, int taskId) => _run(
         () => _repository.deleteGroupTask(groupCode, taskId),
         invalidate: () => _invalidateGroupTasks(groupCode),

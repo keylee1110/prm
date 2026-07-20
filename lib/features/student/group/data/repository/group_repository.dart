@@ -25,6 +25,17 @@ class GroupRepository {
     }
   }
 
+  Future<JsonMap> getGroupProject(String groupCode) async {
+    try {
+      final response = await _dio.get<JsonMap>(
+        '/students/groups/$groupCode/project',
+      );
+      return _map(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   static JsonMap _map(dynamic data) =>
       data is JsonMap ? data : <String, dynamic>{};
 }
