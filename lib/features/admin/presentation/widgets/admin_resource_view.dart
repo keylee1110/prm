@@ -11,6 +11,7 @@ class AdminResourceView extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.leading,
+    this.trailing,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class AdminResourceView extends StatelessWidget {
   final String Function(JsonMap) title;
   final String Function(JsonMap) subtitle;
   final Widget Function(JsonMap)? leading;
+  final Widget Function(JsonMap)? trailing;
 
   @override
   Widget build(BuildContext context) => value.when(
@@ -58,6 +60,7 @@ class AdminResourceView extends StatelessWidget {
                       leading: leading?.call(item),
                       title: Text(title(item)),
                       subtitle: Text(subtitle(item)),
+                      trailing: trailing?.call(item),
                     );
                   },
                 ),
