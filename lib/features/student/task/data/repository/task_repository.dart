@@ -65,6 +65,38 @@ class TaskRepository {
         ),
       );
 
+  Future<void> assignGroupTask(
+    String groupCode,
+    int taskId,
+    int memberId,
+  ) =>
+      _request(
+        () => _dio.post<void>(
+          '/students/groups/$groupCode/tasks/$taskId/assign',
+          data: {'memberId': memberId},
+        ),
+      );
+
+  Future<StudentTask> linkGroupTaskToRequirement(
+    String groupCode,
+    int taskId,
+    int requirementId,
+  ) =>
+      _updateGroupTaskRelation(
+        '/students/groups/$groupCode/tasks/$taskId/requirement',
+        {'requirementId': requirementId},
+      );
+
+  Future<StudentTask> moveGroupTaskToSprint(
+    String groupCode,
+    int taskId,
+    int sprintId,
+  ) =>
+      _updateGroupTaskRelation(
+        '/students/groups/$groupCode/tasks/$taskId/sprint',
+        {'sprintId': sprintId},
+      );
+
   Future<void> updateGroupTask(
     String groupCode,
     int taskId,
@@ -89,6 +121,18 @@ class TaskRepository {
       return (response.data ?? const [])
           .whereType<JsonMap>()
           .toList(growable: false);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
+  Future<StudentTask> _updateGroupTaskRelation(
+    String path,
+    JsonMap data,
+  ) async {
+    try {
+      final response = await _dio.put<JsonMap>(path, data: data);
+      return StudentTask.fromJson(_map(response.data));
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }
