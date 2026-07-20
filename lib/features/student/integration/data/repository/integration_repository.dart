@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/network/api_exception.dart';
 import '../../../../../core/network/dio_client.dart';
 import '../../../data/models/json_map.dart';
+import '../../../../jira/data/models/jira_oauth_models.dart';
 
 final integrationRepositoryProvider = Provider<IntegrationRepository>((ref) {
   return IntegrationRepository(ref.read(dioProvider));
@@ -57,6 +58,22 @@ class IntegrationRepository {
 
   Future<JsonMap> syncGroupToJira(String groupCode) =>
       _postMap('/students/groups/$groupCode/sync-to-jira');
+
+  Future<JsonMap> configureGroupJiraIntegration(
+    String groupCode,
+    JiraOAuthTokens tokens,
+    String projectKey,
+  ) async {
+    try {
+      final response = await _dio.post<JsonMap>(
+        '/jira/groups/${Uri.encodeComponent(groupCode)}/integration',
+        data: tokens.toIntegrationJson(projectKey),
+      );
+      return _map(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
 
   Future<JsonMap> getGroupCommitStatistics(
     String groupCode, {

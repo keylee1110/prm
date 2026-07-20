@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jgms_mobile/features/student/integration/data/repository/integration_repository.dart';
+import 'package:jgms_mobile/features/jira/data/models/jira_oauth_models.dart';
 import 'package:jgms_mobile/features/student/group/data/repository/group_repository.dart';
 import 'package:jgms_mobile/features/student/profile/data/repository/profile_repository.dart';
 import 'package:jgms_mobile/features/student/report/data/repository/report_repository.dart';
@@ -175,6 +176,39 @@ void main() {
     expect(request.method, 'POST');
     expect(request.path, '/students/groups/SE1234/sync-to-jira');
     expect(result['tasksSynced'], 2);
+  });
+
+  test('group Jira integration sends OAuth tokens and project key', () async {
+    final requests = <RequestOptions>[];
+    final repository = IntegrationRepository(
+      _recordingDio(
+        requests,
+        responseData: <String, dynamic>{'projectKey': 'JGMS'},
+      ),
+    );
+
+    final result = await repository.configureGroupJiraIntegration(
+      'SE 1234',
+      const JiraOAuthTokens(
+        cloudId: 'cloud-1',
+        accessToken: 'jira-access',
+        refreshToken: 'jira-refresh',
+        expiresIn: 3600,
+      ),
+      'JGMS',
+    );
+
+    final request = requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/jira/groups/SE%201234/integration');
+    expect(request.data, {
+      'cloudId': 'cloud-1',
+      'accessToken': 'jira-access',
+      'refreshToken': 'jira-refresh',
+      'expiresIn': 3600,
+      'projectKey': 'JGMS',
+    });
+    expect(result['projectKey'], 'JGMS');
   });
 }
 

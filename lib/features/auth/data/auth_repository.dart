@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/security/secure_storage.dart';
+import 'models/jira_sso_models.dart';
 import 'models/user_model.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -108,6 +109,56 @@ class AuthRepository {
         'phone': phone,
       },
     );
+  }
+
+  Future<JiraSsoCallbackResult> exchangeJiraSsoCode(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/auth/sso/jira/callback',
+      data: {'code': code},
+    );
+    return JiraSsoCallbackResult.fromJson(
+      response.data ?? const <String, dynamic>{},
+    );
+  }
+
+  Future<UserModel> signInWithJiraSsoResult(
+    JiraSsoCallbackResult result,
+  ) async {
+    if (result.isNewUser || result.accessToken.isEmpty) {
+      throw const FormatException(
+        'Jira SSO result does not contain an existing-user access token.',
+      );
+    }
+    await SecureStorage.instance.saveAccessToken(result.accessToken);
+    return _userFromAccessToken(result.accessToken);
+  }
+
+  Future<UserModel> registerJiraSsoUser({
+    required JiraSsoCallbackResult callback,
+    required String phone,
+    required String studentCode,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/auth/sso/jira/register',
+      data: {
+        'email': callback.profile.email,
+        'name': callback.profile.name,
+        'jiraAccountId': callback.profile.jiraAccountId,
+        'phone': phone,
+        'studentCode': studentCode,
+        'accessToken': callback.accessToken,
+        'refreshToken': callback.refreshToken,
+        'expiresIn': callback.expiresIn,
+      },
+    );
+    final accessToken = response.data?['accessToken']?.toString();
+    if (accessToken == null || accessToken.isEmpty) {
+      throw const FormatException(
+        'Jira SSO registration response does not contain accessToken.',
+      );
+    }
+    await SecureStorage.instance.saveAccessToken(accessToken);
+    return _userFromAccessToken(accessToken);
   }
 
   UserModel _userFromAccessToken(String token) {
