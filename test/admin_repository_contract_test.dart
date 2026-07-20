@@ -49,17 +49,26 @@ void main() {
       'studentIds': [1]
     });
     await groups.removeMember('SE 1', 'student 1');
+    await groups.clearMembers('SE 1');
     await projects.getProjects();
     await projects.getProjectForGroup('SE 1');
     await projects.createProject('SE 1', {'projectName': 'JGMS'});
     await projects.updateProject('SE 1', {'projectName': 'JGMS 2'});
+    await projects.deleteProject('SE 1');
     await projects.linkGithub('SE 1', {'repoOwner': 'owner'});
+    await projects.updateGithub('SE 1', {'repoOwner': 'new-owner'});
 
-    expect(requests, hasLength(14));
+    expect(requests, hasLength(17));
     expect(requests[1].path, '/admin/groups/SE%201');
     expect(requests[8].path, '/admin/groups/SE%201/members/student%201');
+    expect(requests[9].method, 'DELETE');
+    expect(requests[9].path, '/admin/groups/SE%201/members');
+    expect(requests[14].method, 'DELETE');
+    expect(requests[14].path, '/admin/groups/SE%201/project');
     expect(
-        requests[13].path, '/admin/groups/SE%201/project/integrations/github');
+        requests[16].path, '/admin/groups/SE%201/project/integrations/github');
+    expect(requests[16].method, 'PUT');
+    expect(requests[16].data, {'repoOwner': 'new-owner'});
   });
 
   test('admin integration repository preserves web contracts', () async {

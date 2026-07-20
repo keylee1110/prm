@@ -26,8 +26,17 @@ class AdminProjectRepository {
         '/admin/groups/${Uri.encodeComponent(code)}/project',
         data: data,
       );
+  Future<void> deleteProject(String code) => _api.request(
+        'DELETE',
+        '/admin/groups/${Uri.encodeComponent(code)}/project',
+      );
   Future<void> linkGithub(String code, JsonMap data) => _api.request(
         'POST',
+        '/admin/groups/${Uri.encodeComponent(code)}/project/integrations/github',
+        data: data,
+      );
+  Future<void> updateGithub(String code, JsonMap data) => _api.request(
+        'PUT',
         '/admin/groups/${Uri.encodeComponent(code)}/project/integrations/github',
         data: data,
       );
