@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/security/biometrics_helper.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../providers/auth_provider.dart';
+import 'registration_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -65,6 +66,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SnackBar(content: Text('Đăng nhập thành công!')),
         );
       }
+    }
+  }
+
+  Future<void> _openRegistration() async {
+    final registered = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const RegistrationScreen()),
+    );
+    if (registered == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đăng ký thành công. Vui lòng đăng nhập.'),
+        ),
+      );
     }
   }
 
@@ -213,6 +227,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: isLoading ? null : _openRegistration,
+                    child: const Text('Chưa có tài khoản? Đăng ký'),
                   ),
 
                   // Biometric Quick Button (if enabled)
