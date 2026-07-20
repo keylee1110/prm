@@ -47,14 +47,19 @@ class _DocumentList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final documents = ref.watch(srs.srsDocumentsProvider(group.groupCode));
+    final documents = group.isLeader
+        ? ref.watch(srs.srsDocumentsProvider(group.groupCode))
+        : ref.watch(srs.memberSrsDocumentsProvider(group.groupCode));
     return Scaffold(
       body: documents.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => AsyncErrorView(
           error: error,
-          onRetry: () =>
-              ref.invalidate(srs.srsDocumentsProvider(group.groupCode)),
+          onRetry: () => group.isLeader
+              ? ref.invalidate(srs.srsDocumentsProvider(group.groupCode))
+              : ref.invalidate(
+                  srs.memberSrsDocumentsProvider(group.groupCode),
+                ),
         ),
         data: (items) {
           if (items.isEmpty) {
@@ -65,8 +70,13 @@ class _DocumentList extends ConsumerWidget {
             );
           }
           return RefreshIndicator(
-            onRefresh: () =>
-                ref.refresh(srs.srsDocumentsProvider(group.groupCode).future),
+            onRefresh: () => group.isLeader
+                ? ref.refresh(
+                    srs.srsDocumentsProvider(group.groupCode).future,
+                  )
+                : ref.refresh(
+                    srs.memberSrsDocumentsProvider(group.groupCode).future,
+                  ),
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
@@ -114,10 +124,10 @@ class _DocumentList extends ConsumerWidget {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
     try {
-      final detail = await ref.read(srsRepositoryProvider).getSrsDocument(
-            group.groupCode,
-            id,
-          );
+      final repository = ref.read(srsRepositoryProvider);
+      final detail = group.isLeader
+          ? await repository.getSrsDocument(group.groupCode, id)
+          : await repository.getMemberSrsDocument(id);
       if (!context.mounted) return;
       Navigator.pop(context);
       await showModalBottomSheet<void>(
@@ -141,16 +151,24 @@ class _DocumentList extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _shareHtml(context, ref, id),
-                    icon: const Icon(Icons.code),
-                    label: const Text('HTML'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _shareDoc(context, ref, id),
-                    icon: const Icon(Icons.download_outlined),
-                    label: const Text('Word'),
-                  ),
+                  if (group.isLeader)
+                    OutlinedButton.icon(
+                      onPressed: () => _shareHtml(context, ref, id),
+                      icon: const Icon(Icons.code),
+                      label: const Text('HTML'),
+                    ),
+                  if (group.isLeader)
+                    OutlinedButton.icon(
+                      onPressed: () => _shareDoc(context, ref, id),
+                      icon: const Icon(Icons.download_outlined),
+                      label: const Text('Word'),
+                    ),
+                  if (!group.isLeader)
+                    OutlinedButton.icon(
+                      onPressed: () => _shareMemberDocument(context, ref, id),
+                      icon: const Icon(Icons.download_outlined),
+                      label: const Text('Táº£i xuá»‘ng'),
+                    ),
                   if (group.isLeader)
                     OutlinedButton.icon(
                       onPressed: () => _showCreateForm(
@@ -432,6 +450,21 @@ class _DocumentList extends ConsumerWidget {
       final bytes = await ref
           .read(srsRepositoryProvider)
           .downloadSrsDoc(group.groupCode, documentId);
+      await _shareFile('srs-$documentId.doc', bytes);
+    } catch (error) {
+      if (context.mounted) _showError(context, error);
+    }
+  }
+
+  Future<void> _shareMemberDocument(
+    BuildContext context,
+    WidgetRef ref,
+    int documentId,
+  ) async {
+    try {
+      final bytes = await ref
+          .read(srsRepositoryProvider)
+          .downloadMemberSrsDocument(documentId);
       await _shareFile('srs-$documentId.doc', bytes);
     } catch (error) {
       if (context.mounted) _showError(context, error);
