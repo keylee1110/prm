@@ -4,12 +4,17 @@ import '../../data/models/user_model.dart';
 import '../../../../core/security/secure_storage.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/auth_interceptor.dart';
+import '../../../../core/network/api_exception.dart';
 
 sealed class AuthState {}
 
 class AuthInitial extends AuthState {}
 
-class AuthLoading extends AuthState {}
+class AuthLoading extends AuthState {
+  AuthLoading({this.checkingSession = false});
+
+  final bool checkingSession;
+}
 
 class AuthAuthenticated extends AuthState {
   final UserModel user;
@@ -43,7 +48,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   // 1. Check existing session on App startup
   Future<void> checkAuth() async {
-    state = AuthLoading();
+    state = AuthLoading(checkingSession: true);
     try {
       final token = await SecureStorage.instance.getAccessToken();
       if (token != null && token.isNotEmpty) {
@@ -66,8 +71,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final user = await _repository.login(email: email, password: password);
       state = AuthAuthenticated(user);
       return true;
-    } catch (e) {
-      state = AuthError('Sai tài khoản hoặc mật khẩu. Vui lòng thử lại.');
+    } on ApiException catch (error) {
+      state = AuthError(
+        error.statusCode == 401
+            ? 'Sai tài khoản hoặc mật khẩu. Vui lòng thử lại.'
+            : error.message,
+      );
+      return false;
+    } catch (_) {
+      state = AuthError('Đăng nhập thất bại. Vui lòng thử lại.');
       return false;
     }
   }

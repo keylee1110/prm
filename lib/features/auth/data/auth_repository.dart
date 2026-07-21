@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/security/secure_storage.dart';
 import 'models/jira_sso_models.dart';
 import 'models/user_model.dart';
@@ -21,13 +22,18 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final response = await _dio.post(
-      '/auth/login',
-      data: {
-        'email': email,
-        'password': password,
-      },
-    );
+    late final Response<dynamic> response;
+    try {
+      response = await _dio.post(
+        '/auth/login',
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
 
     final data = response.data as Map<String, dynamic>;
     final accessToken = data['accessToken']?.toString();
@@ -80,18 +86,22 @@ class AuthRepository {
     String? githubUsername,
     String? jiraAccountId,
   }) async {
-    await _dio.post<void>(
-      '/auth/register',
-      data: {
-        'email': email,
-        'password': password,
-        'fullName': fullName,
-        'phone': phone,
-        'studentCode': _nullableText(studentCode),
-        'githubUsername': _nullableText(githubUsername),
-        'jiraAccountId': _nullableText(jiraAccountId),
-      },
-    );
+    try {
+      await _dio.post<void>(
+        '/auth/register',
+        data: {
+          'email': email,
+          'password': password,
+          'fullName': fullName,
+          'phone': phone,
+          'studentCode': _nullableText(studentCode),
+          'githubUsername': _nullableText(githubUsername),
+          'jiraAccountId': _nullableText(jiraAccountId),
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
   }
 
   Future<void> registerLecturer({
@@ -100,15 +110,19 @@ class AuthRepository {
     required String fullName,
     required String phone,
   }) async {
-    await _dio.post<void>(
-      '/auth/register/lecturer',
-      data: {
-        'email': email,
-        'password': password,
-        'fullName': fullName,
-        'phone': phone,
-      },
-    );
+    try {
+      await _dio.post<void>(
+        '/auth/register/lecturer',
+        data: {
+          'email': email,
+          'password': password,
+          'fullName': fullName,
+          'phone': phone,
+        },
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
   }
 
   Future<JiraSsoCallbackResult> exchangeJiraSsoCode(String code) async {

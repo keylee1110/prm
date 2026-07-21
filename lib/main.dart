@@ -58,7 +58,7 @@ class AuthWrapper extends ConsumerWidget {
     final AuthState authState = ref.watch(authStateProvider);
 
     return switch (authState) {
-      AuthInitial() || AuthLoading() => const Scaffold(
+      AuthInitial() || AuthLoading(checkingSession: true) => const Scaffold(
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -74,7 +74,10 @@ class AuthWrapper extends ConsumerWidget {
           ),
         ),
       AuthAuthenticated(:final user) => RoleHomeScreen(user: user),
-      AuthUnauthenticated() || AuthError() => const LoginScreen(),
+      AuthLoading() ||
+      AuthUnauthenticated() ||
+      AuthError() =>
+        const LoginScreen(),
     };
   }
 }
